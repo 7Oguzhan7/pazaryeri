@@ -2,66 +2,66 @@
 
 namespace App\Http\Controllers\Storefront;
 
+use App\Actions\Cart\AddItemToCartAction;
+use App\Actions\Cart\RemoveCartItemAction;
+use App\Actions\Cart\UpdateCartItemQuantityAction;
 use App\Http\Controllers\Controller;
-use App\Models\Cart;
+use App\Http\Requests\Storefront\StoreCartItemRequest;
+use App\Http\Requests\Storefront\UpdateCartItemRequest;
 use App\Models\CartItem;
-use App\Models\ProductVariant;
-use App\Models\Seller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 
 class CartItemController extends Controller
 {
-    public function store(Request $request): RedirectResponse
+    public function store(StoreCartItemRequest $request, AddItemToCartAction $addItemToCart): RedirectResponse
     {
-        abort_unless($request->user() === null || $request->user()->canShop(), 403);
+        $validated = $request->validated();
+        $guestCartId = $request->user() ? null : $request->session()->get('guest_cart_id');
 
-        $validated = $request->validate([
-            'variant_id' => ['required', 'integer', 'exists:product_variants,id'],
-            'quantity' => ['required', 'integer', 'min:1', 'max:99'],
-        ]);
+        $cart = $addItemToCart->handle(
+            $request->user(),
+            $request->session()->getId(),
+            (int) $validated['variant_id'],
+            (int) $validated['quantity'],
+            is_numeric($guestCartId) ? (int) $guestCartId : null,
+        );
 
-        DB::transaction(function () use ($request, $validated): void {
-            $variant = ProductVariant::query()
-                ->whereHas('product', fn ($query) => $query
-                    ->where('status', 'aktif')
-                    ->whereHas('seller', fn ($sellerQuery) => $sellerQuery
-                        ->where('status', Seller::STATUS_APPROVED)))
-                ->lockForUpdate()
-                ->findOrFail($validated['variant_id']);
-
-            $cart = $request->user()
-                ? $request->user()->cart()->firstOrCreate()
-                : Cart::query()->firstOrCreate([
-                    'session_id' => $request->session()->getId(),
-                ]);
-
-            $cartItem = CartItem::query()
-                ->where('cart_id', $cart->id)
-                ->where('variant_id', $variant->id)
-                ->lockForUpdate()
-                ->first();
-
-            $quantity = ($cartItem?->quantity ?? 0) + $validated['quantity'];
-
-            if ($quantity > $variant->stock) {
-                throw ValidationException::withMessages([
-                    'quantity' => 'Stokta bu adette ürün bulunmuyor.',
-                ]);
-            }
-
-            if ($cartItem) {
-                $cartItem->update(['quantity' => $quantity]);
-            } else {
-                $cart->items()->create([
-                    'variant_id' => $variant->id,
-                    'quantity' => $quantity,
-                ]);
-            }
-        });
+        if ($request->user() === null) {
+            $request->session()->put('guest_cart_id', $cart->id);
+        }
 
         return to_route('cart.show')->with('status', 'cart-added');
+    }
+
+    public function update(
+        UpdateCartItemRequest $request,
+        CartItem $cartItem,
+        UpdateCartItemQuantityAction $updateQuantity,
+    ): RedirectResponse {
+        $updateQuantity->handle(
+            $request->user(),
+            $request->session()->getId(),
+            $cartItem,
+            (int) $request->validated('quantity'),
+        );
+
+        return to_route('cart.show')->with('status', 'cart-updated');
+    }
+
+    public function destroy(
+        Request $request,
+        CartItem $cartItem,
+        RemoveCartItemAction $removeItem,
+    ): RedirectResponse {
+        abort_unless($request->user() === null || $request->user()->canShop(), 403);
+
+        $removeItem->handle(
+            $request->user(),
+            $request->session()->getId(),
+            $cartItem,
+        );
+
+        return to_route('cart.show')->with('status', 'cart-item-removed');
     }
 }
