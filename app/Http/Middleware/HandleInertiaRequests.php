@@ -53,6 +53,7 @@ class HandleInertiaRequests extends Middleware
                 'status' => fn (): ?string => $request->session()->get('status'),
             ],
             'search' => $request->string('q')->toString(),
+            'locale' => app()->getLocale(),
         ];
     }
 

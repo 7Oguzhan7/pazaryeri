@@ -46,6 +46,8 @@ const flashMessages = {
     'admin-banner-updated': 'Kampanya banner’ı güncellendi.',
     'admin-banner-deleted': 'Kampanya banner’ı silindi.',
     'admin-report-queued': 'Satış raporu üretim işi arka plan kuyruğuna (queue) eklendi.',
+    'product-question-submitted': 'Sorunuz satıcıya iletildi. Cevaplandığında ürün sayfasında görünecektir.',
+    'seller-question-answered': 'Müşteri sorusuna cevabınız kaydedildi ve ürün sayfasında yayınlandı.',
 };
 
 export default function Layout({ children, title = 'TıklaAl' }) {
@@ -57,7 +59,9 @@ export default function Layout({ children, title = 'TıklaAl' }) {
         categories = [],
         flash,
         search = '',
+        locale = 'tr',
     } = usePage().props;
+    const isEn = locale === 'en';
     const [searchQuery, setSearchQuery] = useState(search);
     const [suggestions, setSuggestions] = useState([]);
     const [suggestionError, setSuggestionError] = useState('');
@@ -161,29 +165,46 @@ export default function Layout({ children, title = 'TıklaAl' }) {
                 <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6 lg:px-8">
                     <div className="flex flex-wrap items-center gap-4">
                         <span className="inline-flex items-center gap-1.5 font-medium text-orange-400">
-                            <span aria-hidden="true">⚡</span> Mağaza Başına 300 TL Üzeri Kargo Bedava
+                            <span aria-hidden="true">⚡</span>{' '}
+                            {isEn ? 'Free Shipping Over 300 TL Per Store' : 'Mağaza Başına 300 TL Üzeri Kargo Bedava'}
                         </span>
                         <span className="hidden sm:inline text-slate-600">|</span>
-                        <span className="hidden sm:inline">14 Gün Koşulsuz Kolay İade</span>
+                        <span className="hidden sm:inline">{isEn ? '14-Day Easy Returns' : '14 Gün Koşulsuz Kolay İade'}</span>
                         <span className="hidden md:inline text-slate-600">|</span>
-                        <span className="hidden md:inline">%100 Güvenli Alışveriş</span>
+                        <span className="hidden md:inline">{isEn ? '100% Secure Shopping' : '%100 Güvenli Alışveriş'}</span>
                     </div>
                     <div className="flex items-center gap-4 font-medium">
                         {(!user || user.canShop) && (
                             <Link href={user ? '/satici-basvurusu' : '/register'} className="text-orange-300 transition hover:text-white">
-                                TıklaAl’da Satıcı Ol
+                                {isEn ? 'Sell on TıklaAl' : 'TıklaAl’da Satıcı Ol'}
                             </Link>
                         )}
                         {user?.isApprovedSeller && (
                             <Link href="/satici" className="text-emerald-400 transition hover:text-white">
-                                Mağaza Yönetim Paneli →
+                                {isEn ? 'Seller Center →' : 'Mağaza Yönetim Paneli →'}
                             </Link>
                         )}
                         {user?.isAdmin && (
                             <Link href="/admin" className="text-amber-300 transition hover:text-white">
-                                Platform Yönetimi →
+                                {isEn ? 'Admin Panel →' : 'Platform Yönetimi →'}
                             </Link>
                         )}
+                        <div className="inline-flex items-center overflow-hidden rounded-lg border border-slate-700 bg-slate-800 text-[11px] font-extrabold">
+                            <button
+                                type="button"
+                                onClick={() => router.post('/dil/tr', {}, { preserveScroll: true })}
+                                className={`px-2 py-0.5 transition ${!isEn ? 'bg-orange-500 text-white' : 'text-slate-300 hover:text-white'}`}
+                            >
+                                TR
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => router.post('/dil/en', {}, { preserveScroll: true })}
+                                className={`px-2 py-0.5 transition ${isEn ? 'bg-orange-500 text-white' : 'text-slate-300 hover:text-white'}`}
+                            >
+                                EN
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>

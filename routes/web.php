@@ -18,12 +18,15 @@ use App\Http\Controllers\Admin\ReviewModerationController as AdminReviewModerati
 use App\Http\Controllers\Admin\SellerApplicationController as AdminSellerApplicationController;
 use App\Http\Controllers\Admin\SellerController as AdminSellerController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
+use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Seller\ApplicationController as SellerApplicationController;
 use App\Http\Controllers\Seller\DashboardController as SellerDashboardController;
 use App\Http\Controllers\Seller\ProductController as SellerProductController;
+use App\Http\Controllers\Seller\QuestionController as SellerQuestionController;
 use App\Http\Controllers\Seller\ReturnRequestController as SellerReturnRequestController;
 use App\Http\Controllers\Seller\SubOrderController as SellerSubOrderController;
+use App\Http\Controllers\Seller\SubOrderInvoiceController as SellerSubOrderInvoiceController;
 use App\Http\Controllers\Storefront\CartCouponController;
 use App\Http\Controllers\Storefront\CartItemController;
 use App\Http\Controllers\Storefront\CartPageController;
@@ -33,6 +36,7 @@ use App\Http\Controllers\Storefront\FavoriteController;
 use App\Http\Controllers\Storefront\HomeController;
 use App\Http\Controllers\Storefront\ProductMediaController;
 use App\Http\Controllers\Storefront\ProductPageController;
+use App\Http\Controllers\Storefront\ProductQuestionController;
 use App\Http\Controllers\Storefront\ProductReviewController;
 use App\Http\Controllers\Storefront\SearchSuggestionController;
 use App\Http\Controllers\Storefront\SellerStoreController;
@@ -176,6 +180,13 @@ Route::middleware(['auth', 'verified', 'role:seller', 'approved.seller'])
             ->name('orders.index');
         Route::patch('siparisler/{subOrder}/durum', [SellerSubOrderController::class, 'updateStatus'])
             ->name('orders.status');
+        Route::get('siparisler/{subOrder}/fatura', SellerSubOrderInvoiceController::class)
+            ->name('orders.invoice');
+
+        Route::get('sorular', [SellerQuestionController::class, 'index'])
+            ->name('questions.index');
+        Route::patch('sorular/{productQuestion}/cevapla', [SellerQuestionController::class, 'answer'])
+            ->name('questions.answer');
 
         Route::get('iadeler', [SellerReturnRequestController::class, 'index'])
             ->name('returns.index');
@@ -190,7 +201,12 @@ Route::middleware(['auth', 'verified', 'role:seller', 'approved.seller'])
             ->names('products');
     });
 
+Route::post('dil/{locale}', LocaleController::class)->name('locale.switch');
+
 Route::middleware('auth')->group(function (): void {
+    Route::post('urun/{slug}/sorular', [ProductQuestionController::class, 'store'])
+        ->middleware('verified')
+        ->name('products.questions.store');
     Route::get('profile', [ProfileController::class, 'edit'])->name('profile');
     Route::put('profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('profile', [ProfileController::class, 'destroy'])->name('profile.destroy');

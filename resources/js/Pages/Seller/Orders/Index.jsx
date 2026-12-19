@@ -86,13 +86,21 @@ function SubOrderCard({ subOrder, cargoCompanies = [] }) {
                     </div>
                 </div>
 
-                <span
-                    className={`rounded-full px-3.5 py-1 text-xs font-extrabold ${
-                        statusBadgeStyles[subOrder.status] ?? 'bg-slate-100 text-slate-700'
-                    }`}
-                >
-                    {subOrder.statusLabel}
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                    <a
+                        href={`/satici/siparisler/${subOrder.id}/fatura`}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3.5 py-1 text-xs font-extrabold text-slate-700 shadow-2xs transition hover:border-orange-400 hover:text-orange-600"
+                    >
+                        <span>📄 PDF Fatura</span>
+                    </a>
+                    <span
+                        className={`rounded-full px-3.5 py-1 text-xs font-extrabold ${
+                            statusBadgeStyles[subOrder.status] ?? 'bg-slate-100 text-slate-700'
+                        }`}
+                    >
+                        {subOrder.statusLabel}
+                    </span>
+                </div>
             </div>
 
             <div className="grid gap-5 p-6 lg:grid-cols-[1.25fr_1fr]">
