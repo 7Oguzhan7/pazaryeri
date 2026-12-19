@@ -1,0 +1,173 @@
+{
+  "info": {
+    "name": "TıklaAl Pazaryeri REST API v1",
+    "_postman_id": "a7f2d341-9c10-4b88-b91e-100000000001",
+    "description": "Hafta 9 REST API Postman Koleksiyonu. Önce 'Auth -> Giriş Yap (Login)' isteğini çalıştırın; dönen Bearer token otomatik olarak {{token}} değişkenine kaydedilir.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "variant_id",
+      "value": "1"
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Giriş Yap (Login - Token Al)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.data && json.data.token) {",
+                  "    pm.collectionVariables.set('token', json.data.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"musteri1@pazaryeri.com\",\n  \"password\": \"password123\",\n  \"device_name\": \"Postman Demo\"\n}"
+            },
+            "url": "{{base_url}}/api/v1/auth/login"
+          }
+        },
+        {
+          "name": "Profilim (Me)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{base_url}}/api/v1/auth/me"
+          }
+        },
+        {
+          "name": "Çıkış Yap (Token İptal)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{base_url}}/api/v1/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Katalog",
+      "item": [
+        {
+          "name": "Ürünleri Listele (Sayfalı)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/v1/products?per_page=10"
+          }
+        },
+        {
+          "name": "Yazım Hatasına Toleranslı Ürün Ara",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/v1/products?q=pegassus"
+          }
+        },
+        {
+          "name": "Kategori Ağacı (Cached)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/v1/categories"
+          }
+        },
+        {
+          "name": "OpenAPI Dokümantasyonu",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/v1/docs"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sepet",
+      "item": [
+        {
+          "name": "Sepeti Görüntüle",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{base_url}}/api/v1/cart"
+          }
+        },
+        {
+          "name": "Sepete Ürün Ekle",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"variant_id\": {{variant_id}},\n  \"quantity\": 1\n}"
+            },
+            "url": "{{base_url}}/api/v1/cart/items"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Siparişler",
+      "item": [
+        {
+          "name": "Sipariş Listemi Getir",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{base_url}}/api/v1/orders"
+          }
+        }
+      ]
+    }
+  ]
+}

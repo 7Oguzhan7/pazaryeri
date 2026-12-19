@@ -21,8 +21,27 @@ class Media extends Model
         'file_name',
         'mime_type',
         'disk',
+        'conversions_disk',
         'size',
+        'manipulations',
+        'custom_properties',
+        'generated_conversions',
+        'responsive_images',
+        'order_column',
     ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'manipulations' => 'array',
+            'custom_properties' => 'array',
+            'generated_conversions' => 'array',
+            'responsive_images' => 'array',
+        ];
+    }
 
     public function model(): MorphTo
     {
