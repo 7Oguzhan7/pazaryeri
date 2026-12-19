@@ -17,6 +17,6 @@ class DatabaseSeederTest extends TestCase
         $this->assertDatabaseCount('sellers', 5);
         $this->assertDatabaseCount('addresses', 20);
         $this->assertDatabaseCount('categories', 15);
-        $this->assertDatabaseCount('products', 100);
+        $this->assertDatabaseCount('products', 160);
     }
 }
