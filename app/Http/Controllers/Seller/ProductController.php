@@ -2,17 +2,18 @@
 
 namespace App\Http\Controllers\Seller;
 
+use App\Actions\Seller\DeleteSellerProductAction;
+use App\Actions\Seller\SaveSellerProductAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Seller\StoreProductRequest;
+use App\Http\Requests\Seller\UpdateProductStatusRequest;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -20,21 +21,33 @@ class ProductController extends Controller
 {
     public function index(Request $request): Response
     {
-        $products = $request->user()->seller
+        $user = $request->user();
+        $user->loadMissing('seller');
+
+        $products = $user->seller
             ->products()
-            ->with(['category:id,name', 'variants:id,product_id,stock'])
+            ->with(['category:id,name', 'brand:id,name', 'variants:id,product_id,price,discount_price,stock'])
             ->withCount('variants')
             ->orderByDesc('created_at')
             ->paginate(20)
-            ->through(fn (Product $product): array => [
-                'id' => $product->id,
-                'name' => $product->name,
-                'slug' => $product->slug,
-                'status' => $product->status,
-                'categoryName' => $product->category->name,
-                'variantCount' => $product->variants_count,
-                'stock' => $product->variants->sum('stock'),
-            ]);
+            ->through(function (Product $product): array {
+                $minPrice = $product->variants
+                    ->sortBy(fn (ProductVariant $variant): float => (float) $variant->active_price)
+                    ->first()
+                    ?->active_price;
+
+                return [
+                    'id' => $product->id,
+                    'name' => $product->name,
+                    'slug' => $product->slug,
+                    'status' => $product->status,
+                    'categoryName' => $product->category->name,
+                    'brandName' => $product->brand?->name,
+                    'variantCount' => $product->variants_count,
+                    'stock' => $product->variants->sum('stock'),
+                    'minPrice' => $minPrice,
+                ];
+            });
 
         return Inertia::render('Seller/Products/Index', [
             'products' => $products,
@@ -57,25 +70,12 @@ class ProductController extends Controller
         ]);
     }
 
-    public function store(StoreProductRequest $request): RedirectResponse
+    public function store(StoreProductRequest $request, SaveSellerProductAction $saveProduct): RedirectResponse
     {
-        $data = $request->validated();
-        $product = DB::transaction(function () use ($data, $request): Product {
-            $product = $request->user()->seller->products()->create([
-                'category_id' => $data['category_id'],
-                'brand_id' => $data['brand_id'] ?? null,
-                'name' => $data['name'],
-                'slug' => $this->uniqueProductSlug($data['name']),
-                'description' => $data['description'] ?? null,
-                'status' => 'aktif',
-            ]);
+        $user = $request->user();
+        $user->loadMissing('seller');
 
-            foreach ($data['variants'] as $variant) {
-                $product->variants()->create($this->variantAttributes($variant));
-            }
-
-            return $product;
-        });
+        $product = $saveProduct->create($user->seller, $request->validated());
 
         return redirect()
             ->route('seller.products.edit', $product)
@@ -110,64 +110,36 @@ class ProductController extends Controller
         ]);
     }
 
-    public function update(StoreProductRequest $request, Product $product): RedirectResponse
-    {
-        $data = $request->validated();
-
-        DB::transaction(function () use ($data, $product): void {
-            $product->update([
-                'category_id' => $data['category_id'],
-                'brand_id' => $data['brand_id'] ?? null,
-                'name' => $data['name'],
-                'description' => $data['description'] ?? null,
-            ]);
-
-            foreach ($data['variants'] as $variant) {
-                $attributes = $this->variantAttributes($variant);
-
-                if (isset($variant['id'])) {
-                    $product->variants()->whereKey($variant['id'])->update($attributes);
-                } else {
-                    $product->variants()->create($attributes);
-                }
-            }
-        });
+    public function update(
+        StoreProductRequest $request,
+        Product $product,
+        SaveSellerProductAction $saveProduct,
+    ): RedirectResponse {
+        $saveProduct->update($product, $request->validated());
 
         return redirect()
             ->route('seller.products.edit', $product)
             ->with('status', 'seller-product-updated');
     }
 
-    public function updateStatus(Request $request, Product $product): RedirectResponse
+    public function updateStatus(UpdateProductStatusRequest $request, Product $product): RedirectResponse
     {
-        Gate::authorize('update', $product);
-        $validated = $request->validate([
-            'status' => ['required', 'in:aktif,pasif'],
-        ]);
-        $product->update(['status' => $validated['status']]);
+        $status = $request->validated('status');
+        $product->update(['status' => $status]);
 
-        return back()->with('status', $validated['status'] === 'aktif'
+        return back()->with('status', $status === 'aktif'
             ? 'seller-product-activated'
             : 'seller-product-deactivated');
     }
 
-    public function destroy(Product $product): RedirectResponse
+    public function destroy(Product $product, DeleteSellerProductAction $deleteProduct): RedirectResponse
     {
         Gate::authorize('delete', $product);
-
-        if ($product->orderItems()->exists()) {
-            $product->update(['status' => 'pasif']);
-
-            return redirect()
-                ->route('seller.products.index')
-                ->with('status', 'seller-product-kept-for-order-history');
-        }
-
-        $product->delete();
+        $status = $deleteProduct->handle($product);
 
         return redirect()
             ->route('seller.products.index')
-            ->with('status', 'seller-product-deleted');
+            ->with('status', $status);
     }
 
     /**
@@ -200,24 +172,6 @@ class ProductController extends Controller
     }
 
     /**
-     * @param  array<string, mixed>  $variant
-     * @return array<string, mixed>
-     */
-    private function variantAttributes(array $variant): array
-    {
-        return [
-            'sku' => $variant['sku'],
-            'color' => $variant['color'] ?? null,
-            'size' => $variant['size'] ?? null,
-            'price' => $variant['price'],
-            'discount_price' => ($variant['discount_price'] ?? '') !== ''
-                ? $variant['discount_price']
-                : null,
-            'stock' => $variant['stock'],
-        ];
-    }
-
-    /**
      * @return array<string, string|int>
      */
     private function emptyVariant(): array
@@ -230,19 +184,5 @@ class ProductController extends Controller
             'discount_price' => '',
             'stock' => 0,
         ];
-    }
-
-    private function uniqueProductSlug(string $name): string
-    {
-        $baseSlug = Str::slug($name) ?: 'urun';
-        $slug = $baseSlug;
-        $suffix = 2;
-
-        while (Product::query()->where('slug', $slug)->exists()) {
-            $slug = "{$baseSlug}-{$suffix}";
-            $suffix++;
-        }
-
-        return $slug;
     }
 }

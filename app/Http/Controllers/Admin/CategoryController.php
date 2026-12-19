@@ -10,6 +10,7 @@ use App\Http\Requests\Admin\StoreCategoryRequest;
 use App\Http\Requests\Admin\UpdateCategoryRequest;
 use App\Models\Category;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -17,8 +18,10 @@ class CategoryController extends Controller
 {
     public function index(): Response
     {
+        Gate::authorize('viewAny', Category::class);
+
         $categories = Category::query()
-            ->with('parent')
+            ->with('parent:id,name')
             ->withCount(['children', 'products'])
             ->orderBy('sort')
             ->orderBy('name')
@@ -31,6 +34,8 @@ class CategoryController extends Controller
 
     public function create(): Response
     {
+        Gate::authorize('create', Category::class);
+
         $category = new Category;
         $parents = Category::query()
             ->whereNull('parent_id')
@@ -46,6 +51,7 @@ class CategoryController extends Controller
 
     public function store(StoreCategoryRequest $request, CreateCategoryAction $create): RedirectResponse
     {
+        Gate::authorize('create', Category::class);
         $create->handle($request->validated());
 
         return redirect()
@@ -55,6 +61,8 @@ class CategoryController extends Controller
 
     public function edit(Category $category): Response
     {
+        Gate::authorize('update', $category);
+
         $parents = Category::query()
             ->whereNull('parent_id')
             ->whereKeyNot($category->getKey())
@@ -73,6 +81,7 @@ class CategoryController extends Controller
         Category $category,
         UpdateCategoryAction $update,
     ): RedirectResponse {
+        Gate::authorize('update', $category);
         $update->handle($category, $request->validated());
 
         return redirect()
@@ -82,6 +91,7 @@ class CategoryController extends Controller
 
     public function destroy(Category $category, DeleteCategoryAction $delete): RedirectResponse
     {
+        Gate::authorize('delete', $category);
         $delete->handle($category);
 
         return redirect()

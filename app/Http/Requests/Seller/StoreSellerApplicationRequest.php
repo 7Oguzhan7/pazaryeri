@@ -12,7 +12,9 @@ class StoreSellerApplicationRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        $seller = $this->user()?->seller;
+        $user = $this->user();
+        $user?->loadMissing('seller');
+        $seller = $user?->seller;
 
         return $seller === null || $seller->status === Seller::STATUS_REJECTED;
     }
@@ -22,10 +24,13 @@ class StoreSellerApplicationRequest extends FormRequest
      */
     public function rules(): array
     {
+        $user = $this->user();
+        $user?->loadMissing('seller');
+
         return [
             'store_name' => ['required', 'string', 'max:255'],
             'tax_number' => ['required', 'string', 'regex:/^\d{10,11}$/', Rule::unique('sellers', 'tax_number')
-                ->ignore($this->user()?->seller?->id)],
+                ->ignore($user?->seller?->id)],
             'iban' => ['required', 'string', 'regex:/^TR\d{24}$/i'],
         ];
     }

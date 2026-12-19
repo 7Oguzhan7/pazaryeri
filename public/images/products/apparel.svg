@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="600" y2="600" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FAF5FF"/>
+      <stop offset="100%" stop-color="#FFF7ED"/>
+    </linearGradient>
+    <linearGradient id="coat" x1="180" y1="120" x2="420" y2="490" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="600" rx="32" fill="url(#bg)"/>
+  <path d="M235 135L135 205L175 270L215 240V475H385V240L425 270L465 205L365 135L300 180L235 135Z" fill="url(#coat)"/>
+  <path d="M255 135L300 205L345 135" stroke="#F97316" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="300" cy="255" r="7" fill="#FDBA74"/>
+  <circle cx="300" cy="305" r="7" fill="#FDBA74"/>
+  <circle cx="300" cy="355" r="7" fill="#FDBA74"/>
+</svg>

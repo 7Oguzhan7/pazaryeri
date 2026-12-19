@@ -432,6 +432,163 @@ kapsamıdır; tamamlanmış gibi sunulmuyor.”
   commit'iyle `develop` dalındadır. Bu çalışma ağacındaki 3./4. hafta
   değişiklikleri ve sunum rehberi henüz commit edilip GitHub'a gönderilmedi.
 
+## 5. hafta — Sepet, favoriler, adres ve kupon
+
+PDF hedefi:
+- Müşterinin alışverişe hazırlanması: satıcı bazlı gruplanmış sepet ve kargo hesabı, misafir sepetinin girişte birleşmesi, stok üst sınırı kontrolü, favoriler listesi, il/ilçe seçimli adres defteri ve indirim kuponu doğrulama/uygulama akışı.
+
+Uygulanan adımlar:
+1. **Kuruş hassasiyetinde saf sepet hesaplama motoru kuruldu (`CalculateCartTotalsAction`).** Fiyatlar `float` kullanılmadan kuruş (tam sayı) üzerinden hesaplanır. Ürünler satıcıya (`seller_id`) göre gruplanır; her satıcının alt toplamı 300,00 TL altındaysa `49,90 TL` kargo eklenir, `300,00 TL` ve üzerindeyse o satıcının kargosu `0,00 TL` (Ücretsiz) olur.
+2. **Sepette adet değiştirme, ürün silme ve stok koruması eklendi.** Müşteri veya misafir sepetteki ürün adedini artırıp azaltabilir veya ürünü silebilir. `UpdateCartItemQuantityAction` ve `AddItemToCartAction`, `DB::transaction` ve `lockForUpdate()` kullanarak stoktan fazla ürün eklenmesini veya güncellenmesini engeller.
+3. **Misafir sepetini giriş ve kayıt anında birleştirme (`MergeGuestCartAction`) eklendi.** Ziyaretçi giriş yapmadan sepete ürün eklediğinde sepet `session_id` ile saklanır. Giriş (`AuthenticatedSessionController`) veya kayıt (`RegisteredUserController`) sırasında `session()->regenerate()` çağrılmadan önce misafir oturum kimliği yakalanır ve sepetteki ürünler stok sınırını aşmayacak şekilde müşteri sepetiyle birleştirilir.
+4. **Kupon doğrulama ve uygulama sistemi kuruldu (`ValidateCouponAction`, `CartCouponController`).** Yüzde (`yuzde`) ve sabit tutar (`tutar`) indirim tipleri, minimum sepet tutarı (`min_total`), başlangıç/bitiş tarihleri (`starts_at`, `ends_at`) ve kullanım sınırı (`usage_limit` / `used_count`) kontrol edilir. Süresi dolmuş kuponlar (`BITMIS50`) Türkçe doğrulama hatası döndürür.
+5. **Kalp ikonlu favoriler sistemi eklendi (`ToggleFavoriteAction`, `FavoriteController`, `FavoritePageController`).** Ürün kartlarında ve ürün detay sayfasında kalp ikonu ile favoriye ekleme/çıkarma yapılır; `/hesabim/favoriler` sayfasında tüm favori ürünler listelenir.
+6. **81 il ve ilçe doğrulamalı adres defteri ve `/hesabim` paneli oluşturuldu (`AddressController`, `AddressPolicy`, `StoreAddressRequest`).** Müşteri il seçtiğinde o ile ait ilçeler yüklenir; sunucu tarafında il-ilçe eşleşmesi doğrulanır. İlk eklenen adres otomatik varsayılan olur, varsayılan adres değiştirildiğinde diğer adreslerin varsayılan durumu kaldırılır. Başka müşterinin adresine erişim `AddressPolicy` ile `403` döndürür.
+
+İlgili dosyalar:
+- `app/Actions/Cart/CalculateCartTotalsAction.php`
+- `app/Actions/Cart/ValidateCouponAction.php`
+- `app/Actions/Cart/UpdateCartItemQuantityAction.php`
+- `app/Actions/Cart/RemoveCartItemAction.php`
+- `app/Actions/Cart/MergeGuestCartAction.php`
+- `app/Actions/Storefront/ToggleFavoriteAction.php`
+- `app/Actions/Account/SaveAddressAction.php`, `SetDefaultAddressAction.php`, `DeleteAddressAction.php`
+- `app/Policies/AddressPolicy.php`
+- `app/Http/Requests/Account/StoreAddressRequest.php`
+- `config/locations.php`
+- `resources/js/Pages/Storefront/Cart/Show.jsx`
+- `resources/js/Pages/Account/Dashboard.jsx`, `Favorites.jsx`, `Addresses.jsx`
+- `tests/Unit/CartCalculationTest.php`
+- `tests/Feature/CartManagementTest.php`, `FavoriteManagementTest.php`, `AddressBookTest.php`
+
+Kabul kriterleri ve doğrulama:
+- Test: `tests/Unit/CartCalculationTest.php` içinde 7 birim testi (ara toplam, 300 TL altı/üstü kargo, çok satıcılı ayrı kargo, yüzde kupon, sabit tutar kupon tavanı, minimum tutar şartı, boş sepet) ve 5. hafta feature testleri geçer.
+- Süresi dolmuş kupon: `/sepet` ekranında `BITMIS50` kuponu denendiğinde *"Bu kuponun kullanım süresi dolmuştur."* hata mesajı gösterilir.
+- Canlı demo: Misafir sepeti oluşturma → giriş yapınca birleşme → farklı satıcılardan ürünlerle ayrı kargo hesabı → `BITMIS50` ve `BAHAR20` kupon testi → kalp ikonu ile favoriler → `/hesabim/adresler` ekranında il/ilçe seçerek varsayılan adres yönetimi.
+
+Kapsam dışı veya ertelenen işler:
+- Checkout sayfası, iyzico sandbox 3D Secure ödeme akışı, `orders` + `sub_orders` oluşturma ve ödeme anında stok/kupon düşümü 6. haftanın kapsamındadır.
+
+Sunum konuşması:
+> “Beşinci haftada müşterinin satın alma öncesi tüm hazırlık sürecini tamamladım. Misafir sepetini oturumda tutup giriş yapıldığında stok sınırını koruyarak müşteri sepetiyle birleştirdim. Sepette ürünleri satıcılara göre gruplayıp her mağaza için 300 TL ücretsiz kargo eşiğini ayrı ayrı hesapladım. Yüzde ve tutar bazlı kupon sistemini tarih, kullanım sınırı ve minimum sepet tutarı kontrolleriyle kurdum. Ayrıca kalp ikonlu favori listesini ve 81 il/ilçe doğrulamalı, `AddressPolicy` korumalı adres defterini `/hesabim` paneli altında devreye aldım ve sepet hesaplamalarını birim testleriyle doğruladım.”
+
+## 6. hafta — Ödeme ve sipariş oluşturma
+
+PDF hedefi:
+- Sepetin gerçek siparişe dönüşmesi ve satıcılara bölünmesi: teslimat adresi seçimi, sipariş özeti ve Mesafeli Satış Sözleşmesi onaylı ödeme sayfası (`/odeme`), iyzico sandbox test kartlarıyla 3D Secure ve callback akışı, tek `DB::transaction` içinde `1` ana `orders` + satıcı başına `1` `sub_orders` oluşturma, `lockForUpdate()` ile stok düşme, kupon sayacını artırma, sepeti boşaltma, başarısız ödemede sıfır kayıt değişikliği, idempotency (çift tıklama koruması), kuyruğa (queue) sipariş onay e-postası gönderme ve `Siparişlerim` sayfaları.
+
+Uygulanan adımlar:
+1. **Veritabanı şeması ve modeller ödeme ve alt sipariş detayları için genişletildi.** `orders` tablosuna çift tıklama/tekrar gönderim koruması için benzersiz `idempotency_key`, ayrıca kullanılan kupon bilgisini izlemek için `coupon_id` ve `coupon_code` sütunları eklendi. `sub_orders` tablosuna her mağazanın kendi ürün ara toplamını (`subtotal`) ve kargo ücretini (`shipping_cost`) saklayan `decimal(10,2)` alanlar eklendi.
+2. **iyzico Sandbox & 3D Secure ödeme servisi (`IyzicoSandboxGateway`) ve CSRF istisnası kuruldu.** Hem gerçek iyzico Sandbox REST API v2 (`IYZWSv2` HMAC-SHA256 imzalı `/payment/3dsecure/initialize` ve `/payment/3dsecure/auth`) hem de çevrimdışı/sunum ortamında kesintisiz çalışan yerleşik iyzico Sandbox 3D Secure simülatörü desteklendi. Resmi iyzico başarılı test kartı (`5528 7900 0000 0008`), yetersiz bakiye/ret kartı (`5526 0800 0000 0004`) ve SMS OTP (`284562`) doğrulaması eklendi; dış banka POST dönüşleri için `odeme/iyzico/callback` rotası `bootstrap/app.php` içinde CSRF istisnasına alındı.
+3. **Atomik sipariş bölme, `lockForUpdate()` stok kilidi ve idempotency motoru (`CompleteCheckoutOrderAction`) yazıldı.** `Cache::lock` ve tek bir `DB::transaction` içinde:
+   - `idempotency_key` kontrol edilerek aynı ödemenin iki kez sipariş üretmesi engellenir.
+   - `product_variants` satırları `lockForUpdate()` ile kilitlenir; son 1 stoklu ürünü iki kişi aynı anda almaya çalıştığında ikinci işlem stok yetersizliğiyle reddedilir ve stok asla negatife düşmez.
+   - Teslimat adresi `orders.address` JSON sütununa, ürün adı ve birim fiyatı ise `order_items` tablosuna **anlık kopya (frozen snapshot)** olarak yazılır.
+   - `1` adet `orders` kaydı, sepetteki her satıcı mağaza için `1` adet `sub_orders` (`status = 'onay_bekliyor'`), `order_items` ve `payments` (`provider = 'iyzico'`, `status = 'basarili'`) kayıtları oluşturulur; varyant stokları düşülür, kupon `used_count` değeri artırılır ve müşterinin sepeti boşaltılır.
+4. **Başarısız ödeme koruması ve kuyruk (queue) tabanlı sipariş onay e-postası eklendi.** Kart reddedildiğinde, SMS şifresi yanlış girildiğinde veya işlem iptal edildiğinde `/odeme/hata` ekranına yönlendirme yapılır ve veritabanında hiçbir kayıt (sipariş, stok, kupon, sepet) değişmez. Başarılı ödemede `OrderConfirmedMail` (`implements ShouldQueue`) `->afterCommit()` ile veritabanı işlemi kesinleştikten sonra kuyruğa atılır.
+5. **Ödeme, 3D Secure, Hata ve `Siparişlerim` arayüzleri ile `OrderPolicy` yetkilendirmesi tamamlandı.** `/odeme` ekranına adres seçimi (ve sayfa içinden hızlı adres ekleme), tek tıkla iyzico test kartı doldurma butonları, mağaza paketleri önizlemesi ve zorunlu **Mesafeli Satış Sözleşmesi** onay kutusu eklendi. `/hesabim/siparisler` ve `/hesabim/siparisler/{order:order_number}` sayfaları `OrderPolicy` ile korunarak müşterinin yalnızca kendi siparişlerini ve satıcı bazlı alt sipariş paketlerini görmesi sağlandı.
+
+İlgili dosyalar:
+- `database/migrations/2026_12_10_000001_add_checkout_columns_to_orders_and_sub_orders_table.php`
+- `app/Actions/Checkout/IyzicoSandboxGateway.php`
+- `app/Actions/Checkout/CompleteCheckoutOrderAction.php`
+- `app/Actions/Checkout/CheckoutException.php`
+- `app/Http/Controllers/Storefront/CheckoutController.php`
+- `app/Http/Controllers/Account/OrderController.php`
+- `app/Http/Requests/Storefront/CheckoutPaymentRequest.php`
+- `app/Policies/OrderPolicy.php`
+- `app/Mail/OrderConfirmedMail.php`, `resources/views/emails/order-confirmed.blade.php`
+- `resources/js/Pages/Storefront/Checkout/Show.jsx`, `ThreeDSecure.jsx`, `Failed.jsx`
+- `resources/js/Pages/Account/Orders/Index.jsx`, `Show.jsx`
+- `tests/Feature/CheckoutAndOrderTest.php`
+
+Kabul kriterleri ve doğrulama:
+- Test: `tests/Feature/CheckoutAndOrderTest.php` içindeki 7 kapsamlı feature testi (2 satıcılı sepette `1 orders` + `2 sub_orders` üretimi, son 1 stoklu üründe eşzamanlı iki alıcı yarış koşulu koruması, başarısız ödemede sıfır veritabanı değişikliği, idempotency çift gönderim koruması, Mesafeli Satış Sözleşmesi zorunluluğu, fiyat/adres snapshot değişmezliği ve `OrderPolicy` `403` kontrolü) dahil toplam **116 test (904 assertion)** geçer.
+- Build/lint: `npm run build` ve `vendor/bin/pint --dirty --format agent` hatasız tamamlandı.
+- Canlı demo: İki farklı mağazadan ürün ekleme → `/sepet` üzerinden `/odeme` sayfasına geçiş → Mesafeli Satış Sözleşmesi kontrolü → önce **Yetersiz Bakiye Test Kartı** ile `/odeme/hata` ve sepetin korunduğunu gösterme → ardından **Başarılı iyzico Test Kartı** + `284562` 3D Secure SMS onayı ile sipariş oluşturma → `/hesabim/siparisler/{orderNumber}` ekranında `1` ana siparişin `2` satıcı alt siparişine bölündüğünü gösterme.
+
+Kapsam dışı veya ertelenen işler:
+- Satıcının kendi panelinden alt sipariş durumunu (`onay_bekliyor` → `hazirlaniyor` → `kargolandi` → `teslim_edildi`) ilerletmesi, kargo firması/takip numarası girmesi ve müşterinin iptal/14 gün iade talebi akışları 7. haftanın kapsamındadır.
+
+Sunum konuşması:
+> “Altıncı haftada sepetin gerçek bir çok satıcılı pazaryeri siparişine dönüşmesini sağladım. Ödeme sayfasında teslimat adresi seçimini, satıcı bazlı paket özetini, iyzico sandbox test kartlarıyla 3D Secure banka doğrulamasını ve zorunlu Mesafeli Satış Sözleşmesi onayını kurdum. Callback onayı geldiğinde tek bir `DB::transaction` ve `lockForUpdate()` satır kilidi içinde ürün stoklarını güvenli şekilde düşüp 1 ana sipariş ve sepetteki her mağaza için ayrı birer alt sipariş (`sub_orders`) oluşturdum; fiyat ve adres bilgilerini sipariş anındaki haliyle sabitledim ve onay e-postasını kuyruğa attım. Ödeme reddedildiğinde ise veritabanında hiçbir kaydın değişmemesini ve `idempotency_key` ile çift tıklamada mükerrer sipariş oluşmamasını feature testleriyle doğruladım.”
+
+## 7. hafta — Sipariş yönetimi, kargo, iade ve yorumlar
+
+PDF hedefi:
+- Satın almadan sonraki sipariş yaşam döngüsünü tamamlamak: Enum tabanlı alt sipariş durum geçişleri (`Onay bekliyor` → `Hazırlanıyor` → `Kargoya verildi` → `Teslim edildi`; ayrıca `İptal` ve `İade`), satıcı panelinde alt sipariş listesi ve kargo firması/takip numarası girişi, her durum değişikliğinde müşteriye e-posta ve site içi bildirim (`Laravel Notifications`), teslim edilen üründe 14 gün içinde iade talebi açma ve satıcı onay/reddi, yalnızca teslim edilmiş ürünü satın alanların yorum ve 1–5 puan yazabilmesi ve admin onayından sonra ürün sayfasında ortalama puanla görünmesi.
+
+Uygulanan adımlar:
+1. **Enum tabanlı durum geçiş makinesi (`SubOrderStatus` ve `ReturnStatus`) ile veritabanı şeması kuruldu.** `SubOrderStatus` PHP 8.3 Backed Enum sınıfında her durumun izin verdiği sonraki durumlar `allowedTransitions()` ve `canTransitionTo()` ile tanımlandı; geriye dönüş veya adım atlama içeren geçersiz geçişler (ör. `Teslim edildi` → `Hazırlanıyor` veya `Onay bekliyor` → `Teslim edildi`) kesin olarak engellendi. Laravel `notifications` tablosu, `sub_orders` üzerinde `shipped_at`/`delivered_at`, `returns` üzerinde `seller_note`/`decided_at` ve `reviews` üzerinde tekil `order_item_id` kısıtı eklendi.
+2. **Satıcı panelinde alt sipariş ve kargo yönetimi (`/satici/siparisler`) oluşturuldu.** `SubOrderController`, `SubOrderPolicy`, `UpdateSubOrderStatusRequest` ve `TransitionSubOrderStatusAction` ile her satıcının yalnızca kendi mağazasına ait alt siparişleri görmesi sağlandı. `Kargoya verildi` durumuna geçişte kargo firması ve takip numarası zorunlu tutuldu; iptal edilen paketlerde varyant stokları `lockForUpdate()` ile geri yüklendi.
+3. **Laravel Notifications ile çift kanallı (`database` + `mail`) bildirim sistemi devreye alındı.** `SubOrderStatusChangedNotification` ve `ReturnRequestDecisionNotification` sınıfları hem e-posta hem de site içi veritabanı bildirimi üretir. Üst menüye okunmamış bildirim rozetli zil ikonu (`🔔`) ve `/hesabim/bildirimler` sayfası (`NotificationController`) eklendi.
+4. **14 gün yasal süreli kolay iade talebi ve satıcı karar akışı (`/satici/iadeler`) eklendi.** Müşteri yalnızca teslim edilmiş (`delivered_at`) ürün kalemi için teslim tarihinden itibaren **14 gün içinde** iade talebi açabilir (`CreateOrderReturnAction`); 15. gün ve sonrasında veya teslimat öncesinde iade talebi hem arayüzde hem sunucuda reddedilir. Satıcı `/satici/iadeler` ekranından iadeyi onayladığında (`DecideOrderReturnAction`) varyant stoğu geri yüklenir, alt sipariş `iade` durumuna geçer ve müşteriye bildirim gider.
+5. **Teslimat şartlı ürün yorum/puan sistemi ve yönetici yorum moderasyonu (`/admin/reviews`) tamamlandı.** `ProductPageController` ve `ReviewPolicy` sayesinde ürünü satın almamış veya henüz teslim almamış kullanıcılar ürün sayfasında yorum formunu göremez (`canReview = false`) ve doğrudan POST isteği atarlarsa `403 Forbidden` alırlar. Teslim alan müşterinin yazdığı yorum `is_approved = false` olarak kaydedilir; yönetici `/admin/reviews` ekranından onayladığında (`ModerateReviewAction`) vitrin önbelleği temizlenir ve yorum ile güncel ortalama puan ürün sayfasında yayınlanır.
+
+İlgili dosyalar:
+- `database/migrations/2026_12_10_000002_add_week7_lifecycle_columns_and_notifications_table.php`
+- `app/Enums/SubOrderStatus.php`, `app/Enums/ReturnStatus.php`
+- `app/Actions/Orders/TransitionSubOrderStatusAction.php`, `CreateOrderReturnAction.php`, `DecideOrderReturnAction.php`
+- `app/Actions/Reviews/CreateProductReviewAction.php`, `ModerateReviewAction.php`
+- `app/Notifications/SubOrderStatusChangedNotification.php`, `ReturnRequestDecisionNotification.php`
+- `app/Policies/SubOrderPolicy.php`, `OrderReturnPolicy.php`, `ReviewPolicy.php`
+- `app/Http/Requests/Seller/UpdateSubOrderStatusRequest.php`, `DecideOrderReturnRequest.php`
+- `app/Http/Requests/Account/StoreOrderReturnRequest.php`, `app/Http/Requests/Storefront/StoreProductReviewRequest.php`
+- `app/Http/Controllers/Seller/SubOrderController.php`, `ReturnRequestController.php`
+- `app/Http/Controllers/Account/OrderReturnController.php`, `SubOrderCancelController.php`, `NotificationController.php`
+- `app/Http/Controllers/Storefront/ProductReviewController.php`, `app/Http/Controllers/Admin/ReviewModerationController.php`
+- `resources/js/Pages/Seller/Orders/Index.jsx`, `resources/js/Pages/Seller/Returns/Index.jsx`
+- `resources/js/Pages/Account/Notifications.jsx`, `resources/js/Pages/Account/Orders/Show.jsx`
+- `resources/js/Pages/Storefront/Products/Show.jsx`, `resources/js/Pages/Admin/Reviews/Index.jsx`
+- `tests/Unit/SubOrderStatusTest.php`, `tests/Feature/OrderLifecycleReturnAndReviewTest.php`
+
+Kabul kriterleri ve doğrulama:
+- Test: `tests/Unit/SubOrderStatusTest.php` (3 birim testi) ve `tests/Feature/OrderLifecycleReturnAndReviewTest.php` (8 feature testi: kargo takip ve `mail`+`database` bildirimleri, site içi bildirim okuma, `Teslim edildi → Hazırlanıyor` geçersiz durum geçişi engeli, satıcılar arası `403` izolasyonu, 14 gün içinde iade ve stok geri yükleme, 14 gün sonrası/teslim öncesi iade engeli, satın almamış/teslim almamış kullanıcıda yorum formunun gizlenmesi ve `403` engeli, admin onayı sonrası ortalama puan hesabı) dahil toplam **127 test (1.077 assertion)** geçer.
+- Build/lint: `npm run build` ve `vendor/bin/pint --dirty --format agent` hatasız tamamlandı.
+- Canlı demo: Satıcı hesabıyla `/satici/siparisler` ekranında paketi `Hazırlanıyor` → kargo firması ve takip kodu girerek `Kargoya Verildi` → `Teslim Edildi` yapma → Müşteri hesabında üst menüdeki `🔔` bildirim zilini ve 4 adımlı kargo çubuğunu gösterme → Ürünü satın almamış hesapta yorum formunun çıkmadığını, teslim alan müşteride ise yorum formunun açıldığını gösterip puan/yorum gönderme → Admin hesabıyla `/admin/reviews` ekranından yorumu onaylayıp ürün sayfasında ortalama puanı gösterme → Müşteri hesabından 14 gün iade talebi açıp satıcı panelinden `/satici/iadeler` üzerinden onaylama.
+
+Kapsam dışı veya ertelenen işler:
+- Filament tabanlı tam admin paneli, kategori bazlı komisyon raporları, günlük/30 günlük ciro grafikleri, satıcı aylık hakediş listesi ve Excel/CSV sipariş dışa aktarma 8. haftanın kapsamındadır.
+
+Sunum konuşması:
+> “Yedinci haftada satın alma sonrasındaki tüm sipariş yaşam döngüsünü tamamladım. Alt sipariş durum geçişlerini `SubOrderStatus` PHP Enum sınıfıyla tanımlayarak `Teslim edildi → Hazırlanıyor` gibi geçersiz geçişleri hem iş katmanında hem testlerle engelledim. Satıcı paneline kendi alt siparişlerini yönetme, kargo firması ve takip numarası girme ekranlarını ekledim; her durum değişikliğinde Laravel Notifications ile müşteriye hem e-posta hem de üst menüdeki zil ikonundan takip edilen site içi bildirim gönderdim. Teslim edilen ürünlerde 14 günlük yasal süre kontrolüyle kolay iade açma ve satıcı onay/red sürecini kurdum. Son olarak, ürün değerlendirme formunu yalnızca ürünü satın alıp teslim alan müşterilere açtım ve yönetici onayından sonra ürün sayfasındaki ortalama puana yansımasını sağladım.”
+
+## 8. hafta — Admin paneli ve raporlar
+
+PDF hedefi:
+- Platformun uçtan uca yönetilebilir olması ve finansal raporlama: 9 yönetim modüllü Admin Paneli (kullanıcılar, satıcılar, kategoriler, markalar, ürünler, siparişler, kuponlar, banner, yorumlar), satıcı başvurusu onaylandığında satıcıya onay e-postası gönderimi, kategori bazlı komisyon oranı hesabı (ör. Elektronik `%8`, Giyim `%15`), Admin Dashboard (toplam ciro, günlük ciro, sipariş sayısı, yeni üye, en çok satan 10 ürün, son 30 günün satış grafiği), Satıcı Dashboard (kendi brüt cirosu, komisyon kesintisi, net kazancı ve aylık hakediş listesi) ve siparişlerin Excel/CSV olarak dışa aktarılması.
+
+Uygulanan adımlar:
+1. **Kategori bazlı kuruş hassasiyetinde komisyon hesaplayıcısı (`CalculateCommissionAction`) kuruldu.** Fiyatlar `float` kullanılmadan tam sayı kuruş ve basis-point aritmetiğiyle işlenir. Her sipariş kaleminin komisyonu kendi ürününün kategori komisyon oranından (ör. Elektronik `%8.00`, Giyim & Moda `%15.00`) hesaplanır ve ödeme anında (`CompleteCheckoutOrderAction`) her `sub_orders` kaydına `commission_amount` ve `seller_amount` olarak kaydedilir.
+2. **Satıcı başvurusu onay e-postası (`SellerApplicationApprovedMail`) eklendi.** `ReviewSellerApplicationAction::approve()` içinde satıcı başvurusu onaylandığında `ShouldQueue` arayüzlü onay e-postası `->afterCommit()` ile satıcının e-posta adresine gönderilir.
+3. **9 Modüllü Birleşik Admin Yönetim Paneli (`AdminNav` + 9 Modül) oluşturuldu.** PDF’teki alternatif kendi panelimiz mimarisine uygun olarak React/Inertia üzerinde tüm yönetim ekranları tamamlandı:
+   - `Genel Bakış & Raporlar` (`/admin`), `Siparişler & Detay` (`/admin/orders`), `Satıcılar & Başvurular` (`/admin/sellers` ve `/admin/seller-applications`), `Kategoriler & Komisyon` (`/admin/categories`), `Markalar` (`/admin/brands`), `Ürünler` (`/admin/products`), `Kuponlar` (`/admin/coupons`), `Bannerlar` (`/admin/banners`), `Yorumlar` (`/admin/reviews`), `Kullanıcılar` (`/admin/users`).
+4. **Admin Dashboard Analitik Raporları (`BuildAdminDashboardReportAction`) ve Excel/CSV Dışa Aktarma (`ExportOrdersCsvAction`) eklendi.** Admin panelindeki **Toplam Ciro**, veritabanındaki `payment_status = 'odendi'` siparişlerin kuruş-tam toplamıyla birebir eşleşir. Günlük ciro, platform komisyon geliri, yeni üye sayıları, etkileşimli **Son 30 Günün Satış Grafiği** ve **En Çok Satan 10 Ürün** tablosu eklendi. `/admin/orders/export` rotası Türkçe Excel uyumlu UTF-8 BOM’lu CSV dosyası indirir.
+5. **Satıcı Dashboard Finansal Özeti ve Aylık Hakediş Listesi (`BuildSellerFinancialReportAction`) eklendi.** `/satici` ekranında her onaylı mağaza kendi brüt cirosunu, kategori bazlı komisyon kesintisini, net kazancını ve `YYYY-MM` dönem bazlı **Aylık Hakediş Listesi**ni (`seller_payouts` entegrasyonuyla) görüntüler.
+
+İlgili dosyalar:
+- `app/Actions/Orders/CalculateCommissionAction.php`
+- `app/Actions/Admin/BuildAdminDashboardReportAction.php`, `ExportOrdersCsvAction.php`, `ReviewSellerApplicationAction.php`
+- `app/Actions/Seller/BuildSellerFinancialReportAction.php`
+- `app/Mail/SellerApplicationApprovedMail.php`, `resources/views/emails/seller-application-approved.blade.php`
+- `app/Http/Requests/Admin/StoreBrandRequest.php`, `StoreCouponRequest.php`, `StoreBannerRequest.php`
+- `app/Http/Controllers/Admin/DashboardController.php`, `UserController.php`, `SellerController.php`, `BrandController.php`, `ProductController.php`, `OrderController.php`, `CouponController.php`, `BannerController.php`
+- `app/Http/Controllers/Seller/DashboardController.php`
+- `resources/js/Components/AdminNav.jsx`
+- `resources/js/Pages/Admin/Dashboard.jsx`, `Users/Index.jsx`, `Sellers/Index.jsx`, `Brands/Index.jsx`, `Products/Index.jsx`, `Orders/Index.jsx`, `Orders/Show.jsx`, `Coupons/Index.jsx`, `Banners/Index.jsx`
+- `resources/js/Pages/Seller/Dashboard.jsx`
+- `tests/Unit/CommissionCalculationTest.php`, `tests/Feature/AdminPanelAndReportsTest.php`
+
+Kabul kriterleri ve doğrulama:
+- Test: `tests/Unit/CommissionCalculationTest.php` (6 birim testi: `%8` Elektronik, `%15` Giyim, karma kategorili tek alt sipariş, kuruş yuvarlama bütünlüğü, `%0` oran ve geçersiz oran engeli) ve `tests/Feature/AdminPanelAndReportsTest.php` (6 feature testi: Admin toplam cirosunun DB ödenmiş siparişler toplamıyla birebir eşleşmesi, ödeme anında kategori bazlı komisyon kaydı, satıcı onay e-postası, satıcı ciro/komisyon/aylık hakediş tablosu, UTF-8 BOM CSV sipariş dışa aktarma ve 9 admin modülü + `403` yetki kontrolü) dahil toplam **139 test (1.184 assertion)** geçer.
+- Build/lint: `npm run build` ve `vendor/bin/pint --dirty --format agent` hatasız tamamlandı.
+
+Kapsam dışı veya ertelenen işler:
+- Laravel Sanctum ile `/api/v1/...` token tabanlı REST API uçları, API dokümantasyonu, Laravel Scout yazım hatası toleranslı arama ve 1.000 ürünlü performans kıyaslaması 9. haftanın kapsamındadır.
+
+Sunum konuşması:
+> “Sekizinci haftada platformun tüm yönetim modüllerini ve finansal raporlama altyapısını tamamladım. Komisyon hesabını `CalculateCommissionAction` ile kuruş hassasiyetinde kategori bazlı hale getirdim; örneğin Elektronik ürünlerinde `%8`, Giyim ürünlerinde `%15` komisyon her alt siparişte otomatik hesaplanıp kaydediliyor ve birim testleriyle doğrulanıyor. Admin panelinde kullanıcılar, satıcılar, kategoriler, markalar, ürünler, siparişler, kuponlar, bannerlar ve yorumlar modüllerini tek çatı altında topladım; satıcı onaylandığında otomatik onay e-postası gönderdim ve siparişler için Excel uyumlu CSV dışa aktarma ekledim. Admin Dashboard’da veritabanındaki ödenmiş siparişlerle birebir tutan ciro kartlarını, 30 günlük satış grafiğini ve en çok satan 10 ürünü; Satıcı Dashboard’da ise mağazanın kendi cirosunu, komisyon kesintisini, net kazancını ve aylık hakediş tablosunu devreye aldım.”
+
 ## Gelecek haftalar için kayıt şablonu
 
 Her yeni haftanın kodu ve testleri tamamlandıktan sonra, bu şablon kopyalanıp

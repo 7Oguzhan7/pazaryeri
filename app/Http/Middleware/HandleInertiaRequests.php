@@ -2,9 +2,10 @@
 
 namespace App\Http\Middleware;
 
+use App\Actions\Storefront\StorefrontCache;
 use App\Models\Cart;
-use App\Models\Category;
 use App\Models\Seller;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -19,6 +20,13 @@ class HandleInertiaRequests extends Middleware
     {
         $user = $request->user();
 
+        if ($user) {
+            $user->loadMissing([
+                'roles:id,name',
+                'seller:id,user_id,store_name,slug,status',
+            ]);
+        }
+
         return [
             ...parent::share($request),
             'auth' => [
@@ -30,31 +38,17 @@ class HandleInertiaRequests extends Middleware
                         'isAdmin' => $user->hasRole('admin'),
                         'isApprovedSeller' => $user->hasRole('seller')
                             && $user->seller?->status === Seller::STATUS_APPROVED,
+                        'sellerStoreName' => $user->seller?->store_name,
+                        'sellerStoreSlug' => $user->seller?->slug,
+                        'sellerStatus' => $user->seller?->status,
                         'canShop' => $user->canShop(),
                     ]
                     : null,
             ],
             'cartCount' => fn (): int => $this->cartCount($request),
-            'categories' => fn (): array => Category::query()
-                ->select(['id', 'name', 'slug', 'sort'])
-                ->whereNull('parent_id')
-                ->with(['children:id,parent_id,name,slug,sort'])
-                ->orderBy('sort')
-                ->orderBy('name')
-                ->get()
-                ->map(fn (Category $category): array => [
-                    'id' => $category->id,
-                    'name' => $category->name,
-                    'slug' => $category->slug,
-                    'children' => $category->children
-                        ->map(fn (Category $child): array => [
-                            'id' => $child->id,
-                            'name' => $child->name,
-                            'slug' => $child->slug,
-                        ])
-                        ->all(),
-                ])
-                ->all(),
+            'favoriteIds' => fn (): array => $this->favoriteIds($user),
+            'unreadNotificationCount' => fn (): int => $user ? $user->unreadNotifications()->count() : 0,
+            'categories' => fn (): array => app(StorefrontCache::class)->categoriesTree(),
             'flash' => [
                 'status' => fn (): ?string => $request->session()->get('status'),
             ],
@@ -69,9 +63,24 @@ class HandleInertiaRequests extends Middleware
         if ($request->user()) {
             $cartQuery->where('user_id', $request->user()->id);
         } else {
-            $cartQuery->where('session_id', $request->session()->getId());
+            $cartQuery->whereNull('user_id')->where('session_id', $request->session()->getId());
         }
 
         return (int) ($cartQuery->withSum('items', 'quantity')->value('items_sum_quantity') ?? 0);
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function favoriteIds(?User $user): array
+    {
+        if (! $user || ! $user->canShop()) {
+            return [];
+        }
+
+        return $user->favorites()
+            ->pluck('products.id')
+            ->map(fn ($id): int => (int) $id)
+            ->all();
     }
 }

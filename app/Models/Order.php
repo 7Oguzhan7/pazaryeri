@@ -14,7 +14,10 @@ class Order extends Model
 
     protected $fillable = [
         'user_id',
+        'coupon_id',
+        'coupon_code',
         'order_number',
+        'idempotency_key',
         'address',
         'subtotal',
         'discount',
@@ -24,7 +27,6 @@ class Order extends Model
     ];
 
     protected $casts = [
-        // Zorunlu Kural: Sipariş anındaki adres JSON olarak dondurulur
         'address' => 'array',
         'subtotal' => 'decimal:2',
         'discount' => 'decimal:2',
@@ -37,7 +39,11 @@ class Order extends Model
         return $this->belongsTo(User::class);
     }
 
-    // Pazaryeri Mantığı: 1 Ana siparişin satıcılar bazında alt siparişleri
+    public function coupon(): BelongsTo
+    {
+        return $this->belongsTo(Coupon::class);
+    }
+
     public function subOrders(): HasMany
     {
         return $this->hasMany(SubOrder::class);

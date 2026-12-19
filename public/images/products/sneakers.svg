@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="600" y2="600" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF7ED"/>
+      <stop offset="100%" stop-color="#FEF2F2"/>
+    </linearGradient>
+    <linearGradient id="shoe" x1="110" y1="220" x2="490" y2="390" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EA580C"/>
+      <stop offset="100%" stop-color="#1E293B"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="600" rx="32" fill="url(#bg)"/>
+  <ellipse cx="300" cy="425" rx="185" ry="22" fill="#CBD5E1" opacity="0.55"/>
+  <path d="M125 365C125 320 165 255 215 230L265 275C305 295 365 305 445 315C475 320 492 342 490 370H125V365Z" fill="url(#shoe)"/>
+  <path d="M115 370H495C500 392 485 408 460 408H140C120 408 110 392 115 370Z" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="4"/>
+  <path d="M225 335L315 308L295 348L225 335Z" fill="#FFFFFF"/>
+  <line x1="255" y1="268" x2="280" y2="250" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/>
+  <line x1="285" y1="282" x2="310" y2="264" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/>
+  <line x1="315" y1="294" x2="340" y2="276" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/>
+</svg>

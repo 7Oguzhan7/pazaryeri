@@ -21,16 +21,28 @@ class ProductCardResource extends JsonResource
             ->sortBy(fn (ProductVariant $variant): float => (float) $variant->active_price)
             ->first();
 
+        $activePrice = $cheapestVariant?->active_price;
+        $originalPrice = $cheapestVariant
+            && (float) $cheapestVariant->active_price < (float) $cheapestVariant->price
+                ? $cheapestVariant->price
+                : null;
+
+        $discountPercentage = $originalPrice && (float) $originalPrice > 0
+            ? (int) round((1 - ((float) $activePrice / (float) $originalPrice)) * 100)
+            : null;
+
         return [
             'id' => $this->id,
             'name' => $this->name,
             'slug' => $this->slug,
+            'brandName' => $this->resource->relationLoaded('brand') ? $this->brand?->name : null,
+            'brandSlug' => $this->resource->relationLoaded('brand') ? $this->brand?->slug : null,
+            'sellerName' => $this->resource->relationLoaded('seller') ? $this->seller?->store_name : null,
+            'sellerSlug' => $this->resource->relationLoaded('seller') ? $this->seller?->slug : null,
             'image' => $this->imageUrl(),
-            'price' => $cheapestVariant?->active_price,
-            'originalPrice' => $cheapestVariant
-                && (float) $cheapestVariant->active_price < (float) $cheapestVariant->price
-                    ? $cheapestVariant->price
-                    : null,
+            'price' => $activePrice,
+            'originalPrice' => $originalPrice,
+            'discountPercentage' => $discountPercentage,
             'averageRating' => round((float) ($this->average_rating ?? 0), 1),
             'reviewCount' => (int) ($this->reviews_count ?? 0),
             'soldUnits' => (int) ($this->sold_units ?? 0),
@@ -45,18 +57,26 @@ class ProductCardResource extends JsonResource
 
         /** @var Media|null $media */
         $media = $this->resource->media->first(
-            fn (Media $item): bool => $item->collection_name === 'products'
-                && is_file($item->getPath()),
+            fn (Media $item): bool => $item->collection_name === 'products',
         );
 
         if (! $media) {
             return null;
         }
 
-        $conversion = $media->hasGeneratedConversion('thumb') && is_file($media->getPath('thumb'))
-            ? 'thumb'
-            : '';
+        $publicUrl = $media->getCustomProperty('public_url');
+        if (is_string($publicUrl) && $publicUrl !== '') {
+            return $publicUrl;
+        }
 
-        return $media->getUrl($conversion);
+        if ($media->hasGeneratedConversion('thumb')) {
+            return $media->getUrl('thumb');
+        }
+
+        if (! empty($media->generated_conversions)) {
+            return $media->getUrl();
+        }
+
+        return is_file($media->getPath()) ? $media->getUrl() : null;
     }
 }

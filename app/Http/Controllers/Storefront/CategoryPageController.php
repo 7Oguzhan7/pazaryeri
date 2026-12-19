@@ -2,14 +2,11 @@
 
 namespace App\Http\Controllers\Storefront;
 
+use App\Actions\Storefront\BuildStorefrontProductQuery;
 use App\Actions\Storefront\GetProductFilterOptions;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Storefront\CatalogFilterRequest;
-use App\Http\Resources\ProductCardResource;
 use App\Models\Category;
-use App\Models\Product;
-use App\Models\ProductVariant;
-use Illuminate\Pagination\LengthAwarePaginator;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -19,9 +16,13 @@ class CategoryPageController extends Controller
         CatalogFilterRequest $request,
         string $slug,
         GetProductFilterOptions $filterOptions,
+        BuildStorefrontProductQuery $productQuery,
     ): Response {
         $category = Category::query()
-            ->with('children:id,parent_id,name,slug,sort')
+            ->with([
+                'parent:id,name,slug',
+                'children:id,parent_id,name,slug,sort',
+            ])
             ->where('slug', $slug)
             ->firstOrFail();
 
@@ -30,39 +31,22 @@ class CategoryPageController extends Controller
         $filters = $request->catalogFilters();
         $filters['category'] = null;
 
-        $productsQuery = Product::query()
-            ->whereIn('category_id', $categoryIds)
-            ->storefrontAvailable()
-            ->withStorefrontFilters($filters)
-            ->with([
-                'variants' => fn ($query) => $query->where('stock', '>', 0),
-                'media',
-            ])
-            ->withAvg(['reviews as average_rating' => fn ($query) => $query->where('is_approved', true)], 'rating')
-            ->withCount(['reviews as reviews_count' => fn ($query) => $query->where('is_approved', true)]);
+        $query = $productQuery->base()
+            ->whereIn('products.category_id', $categoryIds)
+            ->withStorefrontFilters($filters);
 
-        if (in_array($sort, ['price_asc', 'price_desc'], true)) {
-            $price = ProductVariant::query()
-                ->selectRaw('MIN(CASE WHEN discount_price IS NOT NULL AND discount_price > 0 AND discount_price < price THEN discount_price ELSE price END)')
-                ->whereColumn('product_id', 'products.id')
-                ->where('stock', '>', 0);
-
-            $productsQuery->orderBy($price, $sort === 'price_asc' ? 'asc' : 'desc');
-        } elseif ($sort === 'rating') {
-            $productsQuery
-                ->orderByDesc('reviews_count')
-                ->orderByDesc('average_rating');
-        } else {
-            $productsQuery->orderByDesc('products.created_at');
-        }
-
-        $productsQuery->orderByDesc('products.id');
-        $products = $productsQuery->paginate(24)->withQueryString();
+        $productQuery->applySort($query, $sort);
 
         return Inertia::render('Storefront/Categories/Show', [
             'category' => [
                 'name' => $category->name,
                 'slug' => $category->slug,
+                'parent' => $category->parent
+                    ? [
+                        'name' => $category->parent->name,
+                        'slug' => $category->parent->slug,
+                    ]
+                    : null,
                 'children' => $category->children->map(fn (Category $child): array => [
                     'name' => $child->name,
                     'slug' => $child->slug,
@@ -79,22 +63,7 @@ class CategoryPageController extends Controller
                 'rating' => $filters['rating'],
             ],
             'filterOptions' => $filterOptions->handle(),
-            'products' => $this->paginatedProducts($products),
+            'products' => $productQuery->paginate($query, 24),
         ]);
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function paginatedProducts(LengthAwarePaginator $products): array
-    {
-        return [
-            'data' => ProductCardResource::collection($products->getCollection())->resolve(),
-            'current_page' => $products->currentPage(),
-            'last_page' => $products->lastPage(),
-            'per_page' => $products->perPage(),
-            'total' => $products->total(),
-            'links' => $products->linkCollection(),
-        ];
     }
 }

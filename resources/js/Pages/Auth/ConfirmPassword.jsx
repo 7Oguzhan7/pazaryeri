@@ -12,13 +12,27 @@ export default function ConfirmPassword() {
 
     return (
         <Layout title="Parolayı doğrula">
-            <section className="mx-auto max-w-md rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-                <h2 className="text-2xl font-bold text-gray-900">Parolanızı doğrulayın</h2>
-                <p className="mt-3 text-sm text-gray-600">Bu güvenli alanı açmak için lütfen mevcut parolanızı girin.</p>
+            <section className="mx-auto max-w-md rounded-3xl border border-slate-200/80 bg-white p-7 shadow-sm sm:p-8">
+                <h2 className="text-2xl font-extrabold text-slate-900">Parolanızı doğrulayın</h2>
+                <p className="mt-2 text-sm text-slate-600">Bu güvenli alanı açmak için lütfen mevcut parolanızı girin.</p>
                 <form onSubmit={submit} className="mt-6 grid gap-4">
-                    <Field label="Parola" name="password" type="password" autoComplete="current-password" autoFocus
-                        value={form.data.password} onChange={(event) => form.setData('password', event.target.value)} error={form.errors.password} required />
-                    <button disabled={form.processing} className="justify-self-end rounded-md bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700 disabled:opacity-50">Onayla</button>
+                    <Field
+                        label="Parola"
+                        name="password"
+                        type="password"
+                        autoComplete="current-password"
+                        autoFocus
+                        value={form.data.password}
+                        onChange={(event) => form.setData('password', event.target.value)}
+                        error={form.errors.password}
+                        required
+                    />
+                    <button
+                        disabled={form.processing}
+                        className="w-full rounded-xl bg-orange-500 px-5 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-orange-600 disabled:opacity-50 cursor-pointer"
+                    >
+                        Onayla
+                    </button>
                 </form>
             </section>
         </Layout>

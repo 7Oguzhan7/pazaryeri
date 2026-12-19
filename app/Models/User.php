@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasApiTokens;
 use Database\Factories\UserFactory;
 use Illuminate\Auth\MustVerifyEmail as MustVerifyEmailTrait;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -16,7 +17,7 @@ use Spatie\Permission\Traits\HasRoles;
 class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasRoles, MustVerifyEmailTrait, Notifiable;
+    use HasApiTokens, HasFactory, HasRoles, MustVerifyEmailTrait, Notifiable;
 
     protected $fillable = [
         'name',
@@ -40,6 +41,8 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public function canShop(): bool
     {
+        $this->loadMissing('roles');
+
         return $this->hasRole('customer') && ! $this->hasAnyRole(['admin', 'seller']);
     }
 

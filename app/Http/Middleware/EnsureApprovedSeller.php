@@ -11,13 +11,15 @@ use Symfony\Component\HttpFoundation\Response;
 class EnsureApprovedSeller
 {
     /**
-     * Handle an incoming request.
-     *
      * @param  Closure(Request): (Response)  $next
      */
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
+
+        if ($user instanceof User) {
+            $user->loadMissing(['roles', 'seller']);
+        }
 
         abort_unless(
             $user instanceof User
