@@ -201,41 +201,71 @@ class DatabaseSeeder extends Seeder
         }
 
         // ==========================================
-        // 6. ÜRÜNLER (100 Adet) & VARYANTLARI & GÖRSELLERİ
+        // 6. ÜRÜNLER (160 Adet) & VARYANTLARI & GERÇEK GÖRSELLERİ
         // ==========================================
+        $categoryToSellerIndex = [
+            'Telefon & Aksesuar' => 0,      // Teknoloji Dünyası A.Ş.
+            'Bilgisayar, Tablet & TV' => 0, // Teknoloji Dünyası A.Ş.
+            'Kadın & Erkek Giyim' => 1,     // Moda & Trend Mağazacılık
+            'Ayakkabı & Çanta' => 1,        // Moda & Trend Mağazacılık
+            'Mobilya & Dekorasyon' => 2,    // Ev & Yaşam Konsept
+            'Mutfak Gereçleri' => 2,        // Ev & Yaşam Konsept
+            'Fitness & Kondisyon' => 3,     // Sporium Outdoor
+            'Outdoor Giyim & Kamp' => 3,    // Sporium Outdoor
+            'Parfüm & Deodorant' => 4,      // Güzellik & Kozmetik Merkezi
+            'Cilt Bakımı & Makyaj' => 4,    // Güzellik & Kozmetik Merkezi
+        ];
+
         $sampleProductTemplates = [
-            ['name' => 'iPhone 15 Pro Max 256GB', 'cat' => 'Telefon & Aksesuar', 'brand' => 'Apple', 'price' => 74999.00, 'img' => '/images/products/smartphone.svg', 'colors' => ['Naturel Titanyum', 'Siyah Titanyum', 'Mavi Titanyum']],
-            ['name' => 'Galaxy S24 Ultra 512GB', 'cat' => 'Telefon & Aksesuar', 'brand' => 'Samsung', 'price' => 68499.00, 'img' => '/images/products/smartphone.svg', 'colors' => ['Titanyum Gri', 'Titanyum Siyah']],
-            ['name' => 'Redmi Note 13 Pro 256GB', 'cat' => 'Telefon & Aksesuar', 'brand' => 'Xiaomi', 'price' => 14999.00, 'img' => '/images/products/smartphone.svg', 'colors' => ['Siyah', 'Yeşil', 'Mavi']],
-            ['name' => 'MacBook Pro 14 M3 Chip 16GB', 'cat' => 'Bilgisayar, Tablet & TV', 'brand' => 'Apple', 'price' => 64999.00, 'img' => '/images/products/laptop.svg', 'colors' => ['Uzay Grisi', 'Gümüş']],
-            ['name' => 'Galaxy Tab S9 FE Android Tablet', 'cat' => 'Bilgisayar, Tablet & TV', 'brand' => 'Samsung', 'price' => 15999.00, 'img' => '/images/products/laptop.svg', 'colors' => ['Gri', 'Nane Yeşili']],
-            ['name' => 'OLED 65 Inç 4K Smart TV', 'cat' => 'Bilgisayar, Tablet & TV', 'brand' => 'Sony', 'price' => 52000.00, 'img' => '/images/products/laptop.svg', 'colors' => ['Siyah']],
-            ['name' => 'Bluetooth ANC Kablosuz Kulaklık', 'cat' => 'Bilgisayar, Tablet & TV', 'brand' => 'Sony', 'price' => 8499.00, 'img' => '/images/products/audio.svg', 'colors' => ['Siyah', 'Gümüş']],
-            ['name' => 'AirPods Pro 2. Nesil USB-C', 'cat' => 'Telefon & Aksesuar', 'brand' => 'Apple', 'price' => 9299.00, 'img' => '/images/products/audio.svg', 'colors' => ['Beyaz']],
+            // --- ELEKTRONİK (Teknoloji Dünyası A.Ş.) ---
+            ['name' => 'iPhone 15 Pro Max 256GB', 'cat' => 'Telefon & Aksesuar', 'brand' => 'Apple', 'price' => 74999.00, 'img' => 'https://images.unsplash.com/photo-1695048133142-1a20484d2569?auto=format&fit=crop&w=800&q=80', 'colors' => ['Naturel Titanyum', 'Siyah Titanyum', 'Mavi Titanyum']],
+            ['name' => 'Galaxy S24 Ultra 512GB', 'cat' => 'Telefon & Aksesuar', 'brand' => 'Samsung', 'price' => 68499.00, 'img' => 'https://images.unsplash.com/photo-1610945415295-d9bbf067e59c?auto=format&fit=crop&w=800&q=80', 'colors' => ['Titanyum Gri', 'Titanyum Siyah']],
+            ['name' => 'Redmi Note 13 Pro 256GB', 'cat' => 'Telefon & Aksesuar', 'brand' => 'Xiaomi', 'price' => 14999.00, 'img' => 'https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=800&q=80', 'colors' => ['Siyah', 'Yeşil', 'Mavi']],
+            ['name' => 'MacBook Pro 14 M3 Chip 16GB', 'cat' => 'Bilgisayar, Tablet & TV', 'brand' => 'Apple', 'price' => 64999.00, 'img' => 'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=800&q=80', 'colors' => ['Uzay Grisi', 'Gümüş']],
+            ['name' => 'Galaxy Tab S9 FE Android Tablet', 'cat' => 'Bilgisayar, Tablet & TV', 'brand' => 'Samsung', 'price' => 15999.00, 'img' => 'https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?auto=format&fit=crop&w=800&q=80', 'colors' => ['Gri', 'Nane Yeşili']],
+            ['name' => 'OLED 65 Inç 4K Smart TV', 'cat' => 'Bilgisayar, Tablet & TV', 'brand' => 'Sony', 'price' => 52000.00, 'img' => 'https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?auto=format&fit=crop&w=800&q=80', 'colors' => ['Siyah']],
+            ['name' => 'Bluetooth ANC Kablosuz Kulaklık', 'cat' => 'Bilgisayar, Tablet & TV', 'brand' => 'Sony', 'price' => 8499.00, 'img' => 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=800&q=80', 'colors' => ['Siyah', 'Gümüş']],
+            ['name' => 'AirPods Pro 2. Nesil USB-C', 'cat' => 'Telefon & Aksesuar', 'brand' => 'Apple', 'price' => 9299.00, 'img' => 'https://images.unsplash.com/photo-1600294037681-c80b4cb5b434?auto=format&fit=crop&w=800&q=80', 'colors' => ['Beyaz']],
+            ['name' => 'Akıllı Saat Series 9 GPS 45mm', 'cat' => 'Telefon & Aksesuar', 'brand' => 'Apple', 'price' => 16499.00, 'img' => 'https://images.unsplash.com/photo-1546868871-7041f2a55e12?auto=format&fit=crop&w=800&q=80', 'colors' => ['Gece Yarısı', 'Yıldız Işığı']],
+            ['name' => '27 İnç 4K IPS Profesyonel Monitör', 'cat' => 'Bilgisayar, Tablet & TV', 'brand' => 'Samsung', 'price' => 12999.00, 'img' => 'https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?auto=format&fit=crop&w=800&q=80', 'colors' => ['Siyah']],
+            ['name' => 'RGB Mekanik Oyuncu Klavyesi', 'cat' => 'Bilgisayar, Tablet & TV', 'brand' => 'Xiaomi', 'price' => 2499.00, 'img' => 'https://images.unsplash.com/photo-1587829741301-dc798b83add3?auto=format&fit=crop&w=800&q=80', 'colors' => ['Siyah', 'Beyaz']],
+            ['name' => 'Aynasız 4K Dijital Fotoğraf Makinesi', 'cat' => 'Bilgisayar, Tablet & TV', 'brand' => 'Sony', 'price' => 38999.00, 'img' => 'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=800&q=80', 'colors' => ['Siyah']],
 
-            ['name' => 'Air Zoom Pegasus Koşu Ayakkabısı', 'cat' => 'Ayakkabı & Çanta', 'brand' => 'Nike', 'price' => 3899.00, 'img' => '/images/products/sneakers.svg', 'sizes' => ['41', '42', '43', '44'], 'colors' => ['Siyah/Beyaz', 'Mavi']],
-            ['name' => 'Ultraboost Light Spor Ayakkabı', 'cat' => 'Ayakkabı & Çanta', 'brand' => 'Adidas', 'price' => 4599.00, 'img' => '/images/products/sneakers.svg', 'sizes' => ['40', '41', '42', '43'], 'colors' => ['Beyaz', 'Siyah']],
-            ['name' => 'Slim Fit Klasik Erkek Gömlek', 'cat' => 'Kadın & Erkek Giyim', 'brand' => 'Zara', 'price' => 1199.00, 'img' => '/images/products/apparel.svg', 'sizes' => ['S', 'M', 'L', 'XL'], 'colors' => ['Beyaz', 'Açık Mavi']],
-            ['name' => 'Oversize Kapüşonlu Sweatshirt', 'cat' => 'Kadın & Erkek Giyim', 'brand' => 'Nike', 'price' => 2499.00, 'img' => '/images/products/apparel.svg', 'sizes' => ['M', 'L', 'XL'], 'colors' => ['Gri Melanj', 'Siyah']],
-            ['name' => 'Kruvaze Yünlü Kadın Kaban', 'cat' => 'Kadın & Erkek Giyim', 'brand' => 'Zara', 'price' => 3999.00, 'img' => '/images/products/apparel.svg', 'sizes' => ['S', 'M', 'L'], 'colors' => ['Camel', 'Siyah']],
-            ['name' => 'Yüksek Bel Slim Kadın Jean', 'cat' => 'Kadın & Erkek Giyim', 'brand' => 'Zara', 'price' => 1499.00, 'img' => '/images/products/apparel.svg', 'sizes' => ['36', '38', '40'], 'colors' => ['Açık Mavi', 'Koyu İndigo']],
-            ['name' => 'Deri Omuz Çantası Günlük Seri', 'cat' => 'Ayakkabı & Çanta', 'brand' => 'Zara', 'price' => 1899.00, 'img' => '/images/products/bag.svg', 'colors' => ['Kahverengi', 'Siyah']],
+            // --- GİYİM & MODA (Moda & Trend Mağazacılık) ---
+            ['name' => 'Air Zoom Pegasus Koşu Ayakkabısı', 'cat' => 'Ayakkabı & Çanta', 'brand' => 'Nike', 'price' => 3899.00, 'img' => 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=800&q=80', 'sizes' => ['41', '42', '43', '44'], 'colors' => ['Siyah/Beyaz', 'Mavi']],
+            ['name' => 'Ultraboost Light Spor Ayakkabı', 'cat' => 'Ayakkabı & Çanta', 'brand' => 'Adidas', 'price' => 4599.00, 'img' => 'https://images.unsplash.com/photo-1608231387042-66d1773070a5?auto=format&fit=crop&w=800&q=80', 'sizes' => ['40', '41', '42', '43'], 'colors' => ['Beyaz', 'Siyah']],
+            ['name' => 'Slim Fit Klasik Erkek Gömlek', 'cat' => 'Kadın & Erkek Giyim', 'brand' => 'Zara', 'price' => 1199.00, 'img' => 'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=800&q=80', 'sizes' => ['S', 'M', 'L', 'XL'], 'colors' => ['Beyaz', 'Açık Mavi']],
+            ['name' => 'Oversize Kapüşonlu Sweatshirt', 'cat' => 'Kadın & Erkek Giyim', 'brand' => 'Nike', 'price' => 2499.00, 'img' => 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?auto=format&fit=crop&w=800&q=80', 'sizes' => ['M', 'L', 'XL'], 'colors' => ['Gri Melanj', 'Siyah']],
+            ['name' => 'Kruvaze Yünlü Kadın Kaban', 'cat' => 'Kadın & Erkek Giyim', 'brand' => 'Zara', 'price' => 3999.00, 'img' => 'https://images.unsplash.com/photo-1539533018447-63fcce2678e3?auto=format&fit=crop&w=800&q=80', 'sizes' => ['S', 'M', 'L'], 'colors' => ['Camel', 'Siyah']],
+            ['name' => 'Yüksek Bel Slim Kadın Jean', 'cat' => 'Kadın & Erkek Giyim', 'brand' => 'Zara', 'price' => 1499.00, 'img' => 'https://images.unsplash.com/photo-1541099649105-f69ad21f3246?auto=format&fit=crop&w=800&q=80', 'sizes' => ['36', '38', '40'], 'colors' => ['Açık Mavi', 'Koyu İndigo']],
+            ['name' => 'Deri Omuz Çantası Günlük Seri', 'cat' => 'Ayakkabı & Çanta', 'brand' => 'Zara', 'price' => 1899.00, 'img' => 'https://images.unsplash.com/photo-1548036328-c9fa89d128fa?auto=format&fit=crop&w=800&q=80', 'colors' => ['Kahverengi', 'Siyah']],
+            ['name' => 'Klasik Beyaz Deri Günlük Sneaker', 'cat' => 'Ayakkabı & Çanta', 'brand' => 'Adidas', 'price' => 3199.00, 'img' => 'https://images.unsplash.com/photo-1549298916-b41d501d3772?auto=format&fit=crop&w=800&q=80', 'sizes' => ['39', '40', '41', '42'], 'colors' => ['Beyaz', 'Krem']],
 
-            ['name' => 'Ergonomik Çalışma Masası ve Koltuğu', 'cat' => 'Mobilya & Dekorasyon', 'brand' => 'IKEA', 'price' => 7499.00, 'img' => '/images/products/furniture.svg', 'colors' => ['Beyaz', 'Meşe']],
-            ['name' => 'Modern İskandinav Kitaplık 5 Raflı', 'cat' => 'Mobilya & Dekorasyon', 'brand' => 'IKEA', 'price' => 3299.00, 'img' => '/images/products/furniture.svg', 'colors' => ['Beyaz', 'Antrasit']],
-            ['name' => 'Airfryer XXL Sıcak Hava Fritözü', 'cat' => 'Mutfak Gereçleri', 'brand' => 'Philips', 'price' => 5999.00, 'img' => '/images/products/appliance.svg', 'colors' => ['Siyah Altın', 'Beyaz']],
-            ['name' => 'Tam Otomatik Espresso Kahve Makinesi', 'cat' => 'Mutfak Gereçleri', 'brand' => 'Philips', 'price' => 13499.00, 'img' => '/images/products/appliance.svg', 'colors' => ['Gümüş', 'Mat Siyah']],
-            ['name' => '12 Kişilik Porselen Yemek Takımı', 'cat' => 'Mutfak Gereçleri', 'brand' => 'IKEA', 'price' => 4500.00, 'img' => '/images/products/appliance.svg', 'colors' => ['Mat Beyaz']],
+            // --- EV & YAŞAM (Ev & Yaşam Konsept) ---
+            ['name' => 'Ergonomik Çalışma Masası ve Koltuğu', 'cat' => 'Mobilya & Dekorasyon', 'brand' => 'IKEA', 'price' => 7499.00, 'img' => 'https://images.unsplash.com/photo-1518455027359-f3f8164ba6bd?auto=format&fit=crop&w=800&q=80', 'colors' => ['Beyaz', 'Meşe']],
+            ['name' => 'Modern İskandinav Kitaplık 5 Raflı', 'cat' => 'Mobilya & Dekorasyon', 'brand' => 'IKEA', 'price' => 3299.00, 'img' => 'https://images.unsplash.com/photo-1594620302200-9a762244a156?auto=format&fit=crop&w=800&q=80', 'colors' => ['Beyaz', 'Antrasit']],
+            ['name' => 'Airfryer XXL Sıcak Hava Fritözü', 'cat' => 'Mutfak Gereçleri', 'brand' => 'Philips', 'price' => 5999.00, 'img' => 'https://images.unsplash.com/photo-1585515320310-259814833e62?auto=format&fit=crop&w=800&q=80', 'colors' => ['Siyah Altın', 'Beyaz']],
+            ['name' => 'Tam Otomatik Espresso Kahve Makinesi', 'cat' => 'Mutfak Gereçleri', 'brand' => 'Philips', 'price' => 13499.00, 'img' => 'https://images.unsplash.com/photo-1517668808822-9ebb02f2a0e6?auto=format&fit=crop&w=800&q=80', 'colors' => ['Gümüş', 'Mat Siyah']],
+            ['name' => '12 Kişilik Porselen Yemek Takımı', 'cat' => 'Mutfak Gereçleri', 'brand' => 'IKEA', 'price' => 4500.00, 'img' => 'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?auto=format&fit=crop&w=800&q=80', 'colors' => ['Mat Beyaz']],
+            ['name' => 'Minimalist İskandinav Tekli Koltuk', 'cat' => 'Mobilya & Dekorasyon', 'brand' => 'IKEA', 'price' => 6899.00, 'img' => 'https://images.unsplash.com/photo-1567538096630-e0c55bd6374c?auto=format&fit=crop&w=800&q=80', 'colors' => ['Krem', 'Zümrüt Yeşili']],
+            ['name' => 'Dekoratif Modern LED Masa Lambası', 'cat' => 'Mobilya & Dekorasyon', 'brand' => 'Philips', 'price' => 1299.00, 'img' => 'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?auto=format&fit=crop&w=800&q=80', 'colors' => ['Mat Siyah', 'Altın']],
+            ['name' => 'Paslanmaz Çelik 6 Parça Tencere Seti', 'cat' => 'Mutfak Gereçleri', 'brand' => 'Philips', 'price' => 3799.00, 'img' => 'https://images.unsplash.com/photo-1584990347449-a5d9f800a783?auto=format&fit=crop&w=800&q=80', 'colors' => ['Çelik']],
 
-            ['name' => 'Manyetik Katlanabilir Kondisyon Bisikleti', 'cat' => 'Fitness & Kondisyon', 'brand' => 'Sporium', 'price' => 8999.00, 'img' => '/images/products/fitness.svg', 'colors' => ['Siyah-Kırmızı']],
-            ['name' => 'Ayarlanabilir Dambıl Ağırlık Seti 20kg', 'cat' => 'Fitness & Kondisyon', 'brand' => 'Sporium', 'price' => 2499.00, 'img' => '/images/products/fitness.svg', 'colors' => ['Siyah']],
-            ['name' => '4 Kişilik Su Geçirmez Kamp Çadırı', 'cat' => 'Outdoor Giyim & Kamp', 'brand' => 'Sporium', 'price' => 4899.00, 'img' => '/images/products/outdoor.svg', 'colors' => ['Haki Yeşili', 'Turuncu']],
-            ['name' => 'Termal Dağcılık ve Yürüyüş Matı', 'cat' => 'Outdoor Giyim & Kamp', 'brand' => 'Sporium', 'price' => 229.00, 'img' => '/images/products/outdoor.svg', 'colors' => ['Mavi', 'Yeşil']],
+            // --- SPOR & OUTDOOR (Sporium Outdoor) ---
+            ['name' => 'Manyetik Katlanabilir Kondisyon Bisikleti', 'cat' => 'Fitness & Kondisyon', 'brand' => 'Sporium', 'price' => 8999.00, 'img' => 'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=800&q=80', 'colors' => ['Siyah-Kırmızı']],
+            ['name' => 'Ayarlanabilir Dambıl Ağırlık Seti 20kg', 'cat' => 'Fitness & Kondisyon', 'brand' => 'Sporium', 'price' => 2499.00, 'img' => 'https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?auto=format&fit=crop&w=800&q=80', 'colors' => ['Siyah']],
+            ['name' => '4 Kişilik Su Geçirmez Kamp Çadırı', 'cat' => 'Outdoor Giyim & Kamp', 'brand' => 'Sporium', 'price' => 4899.00, 'img' => 'https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?auto=format&fit=crop&w=800&q=80', 'colors' => ['Haki Yeşili', 'Turuncu']],
+            ['name' => 'Termal Dağcılık ve Yürüyüş Matı', 'cat' => 'Outdoor Giyim & Kamp', 'brand' => 'Sporium', 'price' => 229.00, 'img' => 'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?auto=format&fit=crop&w=800&q=80', 'colors' => ['Mavi', 'Yeşil']],
+            ['name' => 'Su Geçirmez Trekking Sırt Çantası 45L', 'cat' => 'Outdoor Giyim & Kamp', 'brand' => 'Sporium', 'price' => 1799.00, 'img' => 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=800&q=80', 'colors' => ['Antrasit', 'Haki']],
+            ['name' => 'Kaymaz Profesyonel Yoga & Pilates Matı', 'cat' => 'Fitness & Kondisyon', 'brand' => 'Sporium', 'price' => 549.00, 'img' => 'https://images.unsplash.com/photo-1601925260368-ae2f83cf8b7f?auto=format&fit=crop&w=800&q=80', 'colors' => ['Mor', 'Siyah']],
 
-            ['name' => 'Kalıcı Kadın Parfümü EDP 100ml', 'cat' => 'Parfüm & Deodorant', 'brand' => 'L\'Oreal', 'price' => 3299.00, 'img' => '/images/products/perfume.svg', 'colors' => ['Orijinal']],
-            ['name' => 'Odunsu Erkek Parfümü EDT 100ml', 'cat' => 'Parfüm & Deodorant', 'brand' => 'L\'Oreal', 'price' => 2799.00, 'img' => '/images/products/perfume.svg', 'colors' => ['Klasik']],
-            ['name' => 'Hyaluronik Asit Yoğun Nemlendirici Serum', 'cat' => 'Cilt Bakımı & Makyaj', 'brand' => 'L\'Oreal', 'price' => 219.00, 'img' => '/images/products/skincare.svg', 'colors' => ['30ml', '50ml']],
-            ['name' => 'Suya Dayanıklı Hacim Veren Maskara', 'cat' => 'Cilt Bakımı & Makyaj', 'brand' => 'L\'Oreal', 'price' => 189.00, 'img' => '/images/products/skincare.svg', 'colors' => ['Ekstra Siyah']],
+            // --- KOZMETİK & KİŞİSEL BAKIM (Güzellik & Kozmetik Merkezi) ---
+            ['name' => 'Kalıcı Kadın Parfümü EDP 100ml', 'cat' => 'Parfüm & Deodorant', 'brand' => 'L\'Oreal', 'price' => 3299.00, 'img' => 'https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=800&q=80', 'colors' => ['Orijinal']],
+            ['name' => 'Odunsu Erkek Parfümü EDT 100ml', 'cat' => 'Parfüm & Deodorant', 'brand' => 'L\'Oreal', 'price' => 2799.00, 'img' => 'https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&w=800&q=80', 'colors' => ['Klasik']],
+            ['name' => 'Hyaluronik Asit Yoğun Nemlendirici Serum', 'cat' => 'Cilt Bakımı & Makyaj', 'brand' => 'L\'Oreal', 'price' => 219.00, 'img' => 'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&w=800&q=80', 'colors' => ['30ml', '50ml']],
+            ['name' => 'Suya Dayanıklı Hacim Veren Maskara', 'cat' => 'Cilt Bakımı & Makyaj', 'brand' => 'L\'Oreal', 'price' => 189.00, 'img' => 'https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=800&q=80', 'colors' => ['Ekstra Siyah']],
+            ['name' => 'C Vitamini Aydınlatıcı Cilt Bakım Kremi', 'cat' => 'Cilt Bakımı & Makyaj', 'brand' => 'L\'Oreal', 'price' => 449.00, 'img' => 'https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&w=800&q=80', 'colors' => ['50ml']],
+            ['name' => 'Kadife Mat Likit Ruj Koleksiyonu', 'cat' => 'Cilt Bakımı & Makyaj', 'brand' => 'L\'Oreal', 'price' => 329.00, 'img' => 'https://images.unsplash.com/photo-1586495777744-4413f21062fa?auto=format&fit=crop&w=800&q=80', 'colors' => ['Kırmızı', 'Nude Gül']],
         ];
 
         $catMap = [];
@@ -249,21 +279,22 @@ class DatabaseSeeder extends Seeder
         }
 
         $seededProducts = [];
-        $targetTotal = 100;
+        $targetTotal = 160;
         $templateCount = count($sampleProductTemplates);
 
         for ($i = 1; $i <= $targetTotal; $i++) {
             $template = $sampleProductTemplates[($i - 1) % $templateCount];
-            $seller = $sellers[($i - 1) % count($sellers)];
+            $sellerIndex = $categoryToSellerIndex[$template['cat']] ?? 0;
+            $seller = $sellers[$sellerIndex];
 
-            $suffix = ($i > $templateCount) ? ' Seri '.(intval($i / $templateCount) + 1) : '';
+            $suffix = ($i > $templateCount) ? ' Seri '.(intval(($i - 1) / $templateCount) + 1) : '';
             $productName = $template['name'].$suffix;
             $slug = Str::slug($productName).'-'.$i;
 
             $categoryId = $catMap[$template['cat']] ?? $allCategories[0]->id;
             $brandId = $brandMap[$template['brand']] ?? null;
 
-            $product = Product::firstOrCreate(
+            $product = Product::updateOrCreate(
                 ['slug' => $slug],
                 [
                     'seller_id' => $seller->id,
@@ -309,10 +340,10 @@ class DatabaseSeeder extends Seeder
                 [
                     'uuid' => (string) Str::uuid(),
                     'name' => Str::slug($productName),
-                    'file_name' => basename($template['img']),
-                    'mime_type' => 'image/svg+xml',
+                    'file_name' => Str::slug($productName).'.jpg',
+                    'mime_type' => 'image/jpeg',
                     'disk' => 'public',
-                    'size' => 4096,
+                    'size' => 65536,
                     'manipulations' => [],
                     'custom_properties' => ['public_url' => $template['img']],
                     'generated_conversions' => [],
