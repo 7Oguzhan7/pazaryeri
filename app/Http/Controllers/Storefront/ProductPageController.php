@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers\Storefront;
 
+use App\Actions\Checkout\IyzicoInstallmentCalculatorAction;
 use App\Actions\Storefront\BuildStorefrontProductQuery;
+use App\Actions\Storefront\GetAlsoBoughtProductsAction;
 use App\Enums\SubOrderStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ProductCardResource;
 use App\Models\OrderItem;
 use App\Models\Product;
+use App\Models\ProductQuestion;
 use App\Models\Review;
 use App\Models\Seller;
 use Illuminate\Http\Request;
@@ -20,6 +23,8 @@ class ProductPageController extends Controller
         Request $request,
         string $slug,
         BuildStorefrontProductQuery $productQuery,
+        GetAlsoBoughtProductsAction $alsoBoughtAction,
+        IyzicoInstallmentCalculatorAction $installmentCalculator,
     ): Response {
         $product = Product::query()
             ->where('slug', $slug)
@@ -99,6 +104,30 @@ class ProductPageController extends Controller
                 ->all();
         }
 
+        $answeredQuestions = ProductQuestion::query()
+            ->where('product_id', $product->id)
+            ->whereNotNull('answered_at')
+            ->with('user:id,name')
+            ->latest('answered_at')
+            ->limit(15)
+            ->get()
+            ->map(fn (ProductQuestion $q): array => [
+                'id' => $q->id,
+                'question' => $q->question,
+                'answer' => $q->answer,
+                'askerName' => $q->user?->name ?? 'Müşteri',
+                'askedAt' => $q->created_at?->format('d.m.Y'),
+                'answeredAt' => $q->answered_at?->format('d.m.Y'),
+            ])
+            ->all();
+
+        $firstInStockVariant = $product->variants->firstWhere('stock', '>', 0) ?? $product->variants->first();
+        $installments = $firstInStockVariant
+            ? $installmentCalculator->handle($firstInStockVariant->active_price)
+            : [];
+
+        $alsoBoughtProducts = $alsoBoughtAction->handle($product, 4);
+
         return Inertia::render('Storefront/Products/Show', [
             'product' => [
                 'id' => $product->id,
@@ -134,6 +163,9 @@ class ProductPageController extends Controller
                 ])->all(),
             ],
             'relatedProducts' => ProductCardResource::collection($relatedProducts)->resolve(),
+            'alsoBoughtProducts' => $alsoBoughtProducts,
+            'questions' => $answeredQuestions,
+            'installments' => $installments,
             'canAddToCart' => $user === null || $user->canShop(),
             'canUploadImages' => $user?->can('uploadMedia', $product) ?? false,
             'canReview' => $eligibleOrderItems !== [],

@@ -4,6 +4,7 @@ use App\Http\Middleware\EnsureApprovedSeller;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\ResolveTabSessionMiddleware;
 use App\Http\Middleware\SecurityHeadersMiddleware;
+use App\Http\Middleware\SetLocaleMiddleware;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Auth\Middleware\Authenticate;
@@ -41,6 +42,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->web(append: [
             SecurityHeadersMiddleware::class,
+            SetLocaleMiddleware::class,
             ResolveTabSessionMiddleware::class,
             HandleInertiaRequests::class,
         ]);

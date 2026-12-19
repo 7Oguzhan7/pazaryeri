@@ -3,8 +3,11 @@
 namespace App\Actions\Seller;
 
 use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Models\Seller;
+use App\Notifications\FavoriteProductPriceDroppedNotification;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 
 class SaveSellerProductAction
@@ -37,7 +40,9 @@ class SaveSellerProductAction
      */
     public function update(Product $product, array $data): Product
     {
-        return DB::transaction(function () use ($product, $data): Product {
+        $previousLowestPrice = $this->lowestActivePrice($product);
+
+        $updatedProduct = DB::transaction(function () use ($product, $data): Product {
             $product->update([
                 'category_id' => $data['category_id'],
                 'brand_id' => $data['brand_id'] ?? null,
@@ -57,6 +62,38 @@ class SaveSellerProductAction
 
             return $product;
         });
+
+        $updatedProduct->load('variants');
+        $newLowestPrice = $this->lowestActivePrice($updatedProduct);
+
+        // Bonus: Fiyat düşünce ürünü favoriye ekleyen tüm kullanıcılara kuyruklu e-posta + bildirim gönder
+        if ($previousLowestPrice !== null && $newLowestPrice !== null && $newLowestPrice < $previousLowestPrice) {
+            $favoritedUsers = $updatedProduct->favoritedBy()->get();
+
+            if ($favoritedUsers->isNotEmpty()) {
+                Notification::send(
+                    $favoritedUsers,
+                    new FavoriteProductPriceDroppedNotification(
+                        product: $updatedProduct,
+                        oldPrice: number_format($previousLowestPrice, 2, '.', ''),
+                        newPrice: number_format($newLowestPrice, 2, '.', ''),
+                    ),
+                );
+            }
+        }
+
+        return $updatedProduct;
+    }
+
+    private function lowestActivePrice(Product $product): ?float
+    {
+        $product->loadMissing('variants');
+
+        $prices = $product->variants
+            ->map(static fn (ProductVariant $variant): float => (float) $variant->active_price)
+            ->filter(static fn (float $price): bool => $price > 0);
+
+        return $prices->isNotEmpty() ? (float) $prices->min() : null;
     }
 
     /**

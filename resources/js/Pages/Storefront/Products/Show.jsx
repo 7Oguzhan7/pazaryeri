@@ -11,6 +11,9 @@ const currency = new Intl.NumberFormat('tr-TR', {
 export default function Show({
     product,
     relatedProducts = [],
+    alsoBoughtProducts = [],
+    questions = [],
+    installments = [],
     canAddToCart,
     canUploadImages,
     canReview = false,
@@ -40,6 +43,10 @@ export default function Show({
         rating: 5,
         comment: '',
     });
+    const questionForm = useForm({
+        question: '',
+    });
+    const [showInstallments, setShowInstallments] = useState(false);
     const selectedImage = product.images[selectedImageIndex];
 
     const hasDiscount =
@@ -566,6 +573,156 @@ export default function Show({
                     </div>
                 )}
             </section>
+
+            {/* Taksit Seçenekleri (iyzico) */}
+            {installments.length > 0 && (
+                <section className="mt-12 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h2 className="text-xl font-extrabold text-slate-900">💳 Taksit Seçenekleri (iyzico)</h2>
+                            <p className="mt-0.5 text-xs text-slate-500">
+                                3 taksite kadar peşin fiyatına, 12 aya kadar vade seçenekleri.
+                            </p>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => setShowInstallments((prev) => !prev)}
+                            className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-extrabold text-slate-700 hover:bg-slate-50"
+                        >
+                            {showInstallments ? 'Tabloyu Gizle ▲' : 'Tüm Taksit Tablosunu Gör ▼'}
+                        </button>
+                    </div>
+
+                    {showInstallments && (
+                        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                            {installments.map((card) => (
+                                <div key={card.cardFamily} className="overflow-hidden rounded-2xl border border-slate-200">
+                                    <div
+                                        className="px-4 py-2.5 text-xs font-extrabold text-white"
+                                        style={{ backgroundColor: card.accentColor }}
+                                    >
+                                        {card.cardFamily} · {card.bankName}
+                                    </div>
+                                    <table className="w-full text-left text-xs">
+                                        <thead className="bg-slate-50 text-[11px] text-slate-500">
+                                            <tr>
+                                                <th className="px-3 py-2">Taksit</th>
+                                                <th className="px-3 py-2">Aylık</th>
+                                                <th className="px-3 py-2 text-right">Toplam</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-slate-100">
+                                            {card.options.map((opt) => (
+                                                <tr key={opt.installmentNumber}>
+                                                    <td className="px-3 py-2 font-bold text-slate-800">
+                                                        {opt.installmentNumber === 1 ? 'Tek Çekim' : `${opt.installmentNumber} Taksit`}
+                                                    </td>
+                                                    <td className="px-3 py-2 text-slate-700">
+                                                        {currency.format(Number(opt.monthlyPrice))}
+                                                    </td>
+                                                    <td className="px-3 py-2 text-right font-semibold text-slate-900">
+                                                        {currency.format(Number(opt.totalPrice))}
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </section>
+            )}
+
+            {/* Satıcıya Soru Sor & Cevaplar */}
+            <section className="mt-12 grid gap-5 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 className="text-xl font-extrabold text-slate-900">
+                            💬 Satıcıya Soru Sor ({questions.length})
+                        </h2>
+                        <p className="mt-0.5 text-xs text-slate-500">
+                            Ürün hakkında merak ettiklerinizi doğrudan <strong>{product.sellerName}</strong> mağazasına sorabilirsiniz.
+                        </p>
+                    </div>
+                </div>
+
+                {user?.canShop ? (
+                    <form
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            questionForm.post(`/urun/${product.slug}/sorular`, {
+                                preserveScroll: true,
+                                onSuccess: () => questionForm.reset(),
+                            });
+                        }}
+                        className="grid gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4"
+                    >
+                        <textarea
+                            rows="2"
+                            value={questionForm.data.question}
+                            onChange={(e) => questionForm.setData('question', e.target.value)}
+                            placeholder="Örn: Kutu içeriğinde garanti belgesi ve kablo bulunuyor mu?"
+                            className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-orange-500 focus:outline-hidden"
+                            required
+                        />
+                        {questionForm.errors.question && (
+                            <p className="text-xs font-semibold text-red-600">{questionForm.errors.question}</p>
+                        )}
+                        <div>
+                            <button
+                                type="submit"
+                                disabled={questionForm.processing}
+                                className="rounded-xl bg-slate-900 px-5 py-2 text-xs font-extrabold text-white transition hover:bg-orange-600 disabled:opacity-60"
+                            >
+                                {questionForm.processing ? 'Gönderiliyor...' : 'Satıcıya Soruyu Gönder'}
+                            </button>
+                        </div>
+                    </form>
+                ) : (
+                    !user && (
+                        <p className="text-xs text-slate-500">
+                            Satıcıya soru sormak için{' '}
+                            <Link href="/login" className="font-bold text-orange-600 underline">
+                                giriş yapın
+                            </Link>
+                            .
+                        </p>
+                    )
+                )}
+
+                {questions.length > 0 ? (
+                    <div className="grid gap-3">
+                        {questions.map((q) => (
+                            <article key={q.id} className="rounded-2xl border border-slate-200/80 p-4 text-sm">
+                                <p className="font-bold text-slate-900">Soru: {q.question}</p>
+                                <p className="mt-0.5 text-[11px] text-slate-400">
+                                    {q.askerName} · {q.askedAt}
+                                </p>
+                                <div className="mt-3 rounded-xl bg-emerald-50/80 px-4 py-3 text-emerald-950">
+                                    <span className="font-extrabold text-emerald-800">{product.sellerName} cevabı:</span>{' '}
+                                    {q.answer}
+                                    <span className="ml-2 text-[11px] text-emerald-700/70">({q.answeredAt})</span>
+                                </div>
+                            </article>
+                        ))}
+                    </div>
+                ) : (
+                    <p className="text-sm text-slate-500">Bu ürün için henüz cevaplanmış soru bulunmuyor.</p>
+                )}
+            </section>
+
+            {/* Bu Ürünü Alanlar Bunları Da Aldı */}
+            {alsoBoughtProducts.length > 0 && (
+                <section className="mt-14 grid gap-5">
+                    <h2 className="text-2xl font-extrabold text-slate-900">🛍️ Bu Ürünü Alanlar Bunları Da Aldı</h2>
+                    <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+                        {alsoBoughtProducts.map((item) => (
+                            <ProductCard key={`also-${item.id}`} product={item} />
+                        ))}
+                    </div>
+                </section>
+            )}
 
             {/* Benzer Ürünler */}
             {relatedProducts.length > 0 && (
