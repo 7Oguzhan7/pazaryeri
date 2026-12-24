@@ -20,7 +20,7 @@ return new class extends Migration
                 'kargoya_verildi',
                 'teslim_edildi',
                 'iptal',
-                'iade'
+                'iade',
             ])->default('onay_bekliyor');
             $table->string('cargo_company', 100)->nullable();
             $table->string('tracking_number', 100)->nullable();

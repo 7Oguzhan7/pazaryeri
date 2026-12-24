@@ -43,7 +43,7 @@ class Coupon extends Model
             return false;
         }
 
-        if ($this->min_total > 0 && $cartTotal < (float)$this->min_total) {
+        if ($this->min_total > 0 && $cartTotal < (float) $this->min_total) {
             return false;
         }
 
