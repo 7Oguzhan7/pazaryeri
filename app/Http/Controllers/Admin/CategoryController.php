@@ -28,7 +28,7 @@ class CategoryController extends Controller
             ->paginate(20);
 
         return Inertia::render('Admin/Categories/Index', [
-            'categories' => $categories,
+            'categoryList' => $categories,
         ]);
     }
 

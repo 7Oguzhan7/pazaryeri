@@ -56,11 +56,12 @@ export default function Layout({ children, title = 'TıklaAl' }) {
         cartCount = 0,
         favoriteIds = [],
         unreadNotificationCount = 0,
-        categories = [],
+        categories: rawCategories = [],
         flash,
         search = '',
         locale = 'tr',
     } = usePage().props;
+    const categories = Array.isArray(rawCategories) ? rawCategories : [];
     const isEn = locale === 'en';
     const [searchQuery, setSearchQuery] = useState(search);
     const [suggestions, setSuggestions] = useState([]);

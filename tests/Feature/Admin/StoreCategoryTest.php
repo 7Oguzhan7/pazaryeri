@@ -29,7 +29,7 @@ class StoreCategoryTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Admin/Categories/Index')
-                ->where('categories.data.0.name', 'Elektronik'));
+                ->where('categoryList.data.0.name', 'Elektronik'));
 
         $this->get('/admin/categories/create')
             ->assertOk()
