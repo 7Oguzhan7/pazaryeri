@@ -2,7 +2,8 @@ import { Link, router } from '@inertiajs/react';
 import AdminNav from '../../../Components/AdminNav';
 import Layout from '../../../Components/Layout';
 
-export default function Index({ categories }) {
+export default function Index({ categoryList }) {
+    const categories = categoryList ?? { data: [], links: [], last_page: 1 };
     const removeCategory = (category) => {
         if (window.confirm(`“${category.name}” kategorisini silmek istiyor musunuz?`)) {
             router.delete(`/admin/categories/${category.id}`);
