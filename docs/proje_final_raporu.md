@@ -21,7 +21,7 @@
 | Ödeme | iyzico Sandbox 3D Secure entegrasyonu ve test kartları |
 | REST API | `/api/v1/*` Sanctum uyumlu Bearer Token, API Resources, Rate Limiting, OpenAPI 3.0 + Postman Koleksiyonu |
 | Performans & Kuyruk | `StorefrontCache` + otomatik invalidation, yazım hatasına toleranslı arama, veritabanı indeksleri, Queue Jobs (`GenerateAdminSalesReportJob`, `ProcessProductMediaJob`) |
-| Test & CI/CD | PHPUnit (150 test), Laravel Pint, GitHub Actions (`.github/workflows/ci.yml`), Docker + Render |
+| Test & CI/CD | PHPUnit (155 test), Laravel Pint, GitHub Actions (`.github/workflows/ci.yml`), Docker + Render |
 
 ### Mimari İlkeler
 - **Thin Controllers & Action Sınıfları:** Tüm iş mantığı `app/Actions/*` altında toplanmıştır (`CompleteCheckoutOrderAction`, `TransitionSubOrderStatusAction`, `CalculateCommissionAction`, `TypoTolerantProductSearchAction`, `BuildAdminDashboardReportAction` vb.).
@@ -73,7 +73,7 @@ erDiagram
 
 | Hafta | Kapsam | Doğrulanan Kabul Kriteri |
 | --- | --- | --- |
-| **H1** | Kurulum, 20 tablo migration, factory & seeder | `php artisan migrate:fresh --seed` hatasız (1 admin, 5 satıcı, 20 müşteri, 15 kategori, 100 ürün) |
+| **H1** | Kurulum, 20 tablo migration, factory & seeder | `php artisan migrate:fresh --seed` hatasız (1 admin, 5 satıcı, 20 müşteri, 15 kategori, 160 gerçek fotoğraflı ürün) |
 | **H2** | Kimlik, Spatie roller, mega menü, kategori CRUD | Müşteri `/admin` → `403`, Türkçe validasyon (`lang/tr`), DB mega menü |
 | **H3** | Katalog, varyantlar, çoklu görsel, vitrin | Varyant değişince anlık fiyat/stok, N+1 sorgu yok (`preventLazyLoading`) |
 | **H4** | Arama/filtreleme, satıcı başvurusu & paneli, mağaza | Satıcı A, Satıcı B ürününü düzenleyemez (`403`); URL filtre paylaşımı |
@@ -82,7 +82,8 @@ erDiagram
 | **H7** | Durum Enum, kargo, bildirim, 14 gün iade, yorum | Satın almayan yorum formu göremez; geçersiz durum geçişi (`SubOrderStatusTest`) engellenir |
 | **H8** | 9 modüllü admin paneli, kategori komisyonu, rapor & CSV | Admin cirosu == DB ödenmiş sipariş toplamı; komisyon birim testleri |
 | **H9** | REST API v1, Postman/OpenAPI, cache, typo arama, queue | 1.000 ürünlü ana sayfa < 15 sorgu; Postman ile giriş → sepet → sipariş |
-| **H10** | 150 test, güvenlik, GitHub Actions CI, Docker/Render | Final kabul senaryosu (kayıt → 2 satıcıdan alım → kargolama → admin raporu) hatasız |
+| **H10** | 155 test, güvenlik, GitHub Actions CI, Docker/Render | Final kabul senaryosu (kayıt → 2 satıcıdan alım → kargolama → admin raporu) hatasız |
+| **Bonus** | +10 Puan Bonus Paketi (6 Görev) | Satıcıya Soru-Cevap, Bunu Alanlar Bunları Da Aldı, Fiyat Düşüşü E-postası, iyzico Taksit Tablosu, Satıcı PDF Fatura, TR/EN Dil Desteği |
 
 ---
 
@@ -115,13 +116,17 @@ erDiagram
 
 ## 7. Test ve CI/CD Özeti
 
-- **Toplam Otomatik Test:** **150 PHPUnit Testi** (Unit + Feature + API + Performans + Güvenlik + Final Akış) — %100 başarılı.
+- **Toplam Otomatik Test:** **155 PHPUnit Testi (1.437 assertion)** (Unit + Feature + API + Performans + Güvenlik + Final Akış + Bonuslar) — %100 başarılı.
 - **Kod Kalitesi:** Laravel Pint (`./vendor/bin/pint --test`) — sıfır hata.
-- **GitHub Actions:** Her `push` ve `pull_request` üzerinde otomatik build + Pint + PHPUnit çalışır (`.github/workflows/ci.yml`).
+- **GitHub Actions:** Her `push` ve `pull_request` üzerinde otomatik build + Pint + PHPUnit çalışır (`.github/workflows/ci.yml` — `main` ve `develop` yeşil ✅).
 
 ---
 
-## 8. Demo Hesaplar ve Canlı Yayın
+## 8. Canlı Yayın, GitHub ve Demo Hesaplar
+
+- **Canlı HTTPS URL:** `https://tiklaal-pazaryeri.onrender.com`
+- **Canlı OpenAPI Dokümantasyonu:** `https://tiklaal-pazaryeri.onrender.com/api/v1/docs`
+- **GitHub Reposu:** `https://github.com/7Oguzhan7/pazaryeri` (`main`, `develop`, `v1.0` etiketi)
 
 **Tüm demo hesapların şifresi:** `password123`
 
